@@ -37,7 +37,7 @@ PAGES = [
      "The work, in the order it was done.",
      "The build log."),
     ("documents.html", "The <mark>documents</mark>",
-     "Every agreed design, test plan and guide behind the platform.",
+     "Every agreed design, test plan, guide, review and certification behind the platform, as kept in Pilot.",
      "The documents, by effort, in delivery order."),
     ("next-steps.html", "What comes <mark>next</mark>",
      "Where the platform goes from here.",
@@ -183,6 +183,134 @@ def platform():
             'dashboard and Sisu read them. The designs, test plans and guides behind each step are on the <a href="documents.html">Documents</a> page.</p>')
 
 
+DOCS = [  # (knowledge, effort, item, kind, gist), by effort in delivery order (site design D-7)
+ (121, "The Clinical UDM integration layer", 865, "Design document", "The integration layer's decisions, each with its reason and evidence"),
+ (121, "The Clinical UDM integration layer", 866, "Test plan", "Every logic path and the test that proves it, written before the code"),
+ (121, "The Clinical UDM integration layer", 867, "Implementation guide", "Building the integration layer, step by step"),
+ (121, "The Clinical UDM integration layer", 868, "Post-implementation guide", "What was built and how it was checked live"),
+ (121, "The Clinical UDM integration layer", 937, "Code review", "The review's findings and their fixes"),
+ (121, "The Clinical UDM integration layer", 941, "QA certification", "The QA tests, run on the QA copy, and the verdict"),
+ (129, "The treatment outcomes", 943, "Source profile", "What the outcome columns hold, column by column"),
+ (129, "The treatment outcomes", 946, "Design document", "Tests, findings and units into the universal model"),
+ (129, "The treatment outcomes", 950, "Test plan", "The outcomes' paths and the test that proves each"),
+ (129, "The treatment outcomes", 951, "Implementation guide", "Integrating the outcomes, step by step"),
+ (129, "The treatment outcomes", 952, "Post-implementation guide", "What was built and how it was checked live"),
+ (129, "The treatment outcomes", 953, "Code review", "The review's findings and their fixes"),
+ (129, "The treatment outcomes", 954, "QA certification", "The QA tests and the verdict"),
+ (130, "The outcome marts and metrics", 956, "Mart design", "The 24 questions, the metrics that answer them, and the tables behind them"),
+ (130, "The outcome marts and metrics", 958, "Test plan", "The marts' paths and the test that proves each"),
+ (130, "The outcome marts and metrics", 959, "Implementation guide", "Building the marts and metrics, step by step"),
+ (130, "The outcome marts and metrics", 960, "Code review", "The review's findings and their fixes"),
+ (130, "The outcome marts and metrics", 961, "QA certification", "The QA tests and the verdict"),
+ (133, "Sisu, the research agent", 970, "Design document", "Sisu built from DataBP's agent: its persona, evidence and deployment"),
+ (133, "Sisu, the research agent", 971, "Test plan", "Sisu's paths and the test that proves each"),
+ (133, "Sisu, the research agent", 972, "Implementation guide", "Building and deploying Sisu, step by step"),
+ (131, "This site", 963, "Design document", "The site, the dashboard and Sisu's page"),
+ (131, "This site", 968, "Test plan", "The site's checks"),
+]
+
+# Private details masked when a Pilot item is built for the public site; Pilot keeps the item whole (design D-6). Order matters.
+MASKS = [
+    (r"op://[^`\s|)]+", "[vault item]"),
+    (r"(?i)\bmgb11914\b", "[Snowflake account]"),
+    (r"\btz463\.(semantic-layer\.)?us1\.dbt\.com[^\s`|),;]*", "[dbt host]"),
+    (r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z.]{2,}", "[email address]"),
+    (r"https://[a-z0-9]+\.lambda-url\.[^\s`|)]+", "[Sisu's address]"),
+    (r"arn:aws:[^\s`|]+", "[AWS resource]"),
+    (r"C:\\Users\\[^`\s,;)]+", "[local path]"),
+    (r"/home/claude/[^`\s,;)|]+", "[local path]"),
+    (r"\b(?:\d{1,3}\.){3}\d{1,3}(?:/\d{1,2})?\b", "[IP address]"),
+    (r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", "[id]"),
+    (r"\b\d{11,}\b", "[id]"),
+    (r"app\.hex\.tech/[^\s`\"|)]+", "app.hex.tech/[app address]"),
+]
+
+
+def mask(text):
+    for pattern, repl in MASKS:
+        text = re.sub(pattern, repl, text)
+    return text
+
+
+def four_space(text):
+    """List continuations written with three spaces get four, as Markdown needs (the reference's builder, unchanged)."""
+    out, fence = [], None
+    for line in text.split("\n"):
+        lead = len(line) - len(line.lstrip(" "))
+        if fence is None and line.lstrip().startswith("```") and lead == 3:
+            fence = 3; out.append(" " + line); continue
+        if fence is not None:
+            out.append(" " + line if line.strip() else line)
+            if line.lstrip().startswith("```") and lead == 3:
+                fence = None
+            continue
+        out.append(re.sub(r"^ {3}(?! )", "    ", line))
+    return "\n".join(out)
+
+
+# Wide tables scroll sideways inside their own box, and no column shrinks below a readable width, so cells never break word by
+# word (the DataBP site's narrow columns, Ray, 2026-12-07 00:37 ET).
+DOC_CSS = (".doc{max-width:1000px;margin:0 auto;line-height:1.65;font-size:17px;overflow-wrap:break-word}"
+           ".doc h2{margin-top:40px}.doc h3{margin-top:28px}"
+           ".doc .tw{overflow-x:auto;margin:12px 0 22px;border:1px solid var(--line);border-radius:10px}"
+           ".doc table{border-collapse:collapse;width:max-content;min-width:100%;font-size:15px}"
+           ".doc th,.doc td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top;"
+           "min-width:12ch;max-width:58ch;overflow-wrap:normal;word-break:normal;hyphens:none}"
+           ".doc th{background:var(--gray);font-weight:600;white-space:nowrap}"
+           ".doc td:first-child{min-width:8ch}"
+           ".doc code{font-size:14px;background:var(--gray);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}"
+           ".doc pre{background:var(--gray);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto}.doc pre code{background:none;padding:0}"
+           ".doc svg{max-width:100%;height:auto}.doc-note{background:var(--mint-soft);border-radius:10px;padding:12px 16px;font-size:15px;margin:0 0 24px}")
+
+
+def render(k, item):
+    """A Pilot item's copy as HTML, masked, its own first heading left to the page band."""
+    import markdown
+    src = (SOURCES / f"k{k}ki{item}.md").read_text()
+    origin, body = src.split("\n", 1)
+    body = re.sub(r"^\s*# .*\n", "", body, count=1)
+    out = markdown.markdown(four_space(mask(body)), extensions=["tables", "pymdownx.superfences"])
+    out = re.sub(r"<table>", '<div class="tw"><table>', out).replace("</table>", "</table></div>")
+    m = re.match(r"<!-- Pilot knowledge (\d+) item (\d+), version (\d{4}-\d\d-\d\d \d\d:\d\d|current): (.*) -->", origin)
+    return m, out
+
+
+def doc_slug(item):
+    return f"doc-{item}.html"
+
+
+def doc_pages():
+    """Each document's own page: its band, a note on where it comes from, and its text, masked."""
+    pages = {}
+    for k, effort, item, kind, gist in DOCS:
+        m, content = render(k, item)
+        note = (f"{effort}: {kind.lower()}. Built from Pilot, our knowledge base, knowledge {m.group(1)} item {m.group(2)}, as of "
+                f"{m.group(3)} UTC; private details such as addresses, identifiers and accounts are masked here.")
+        pages[doc_slug(item)] = (kind + " · " + effort, gist + ".",
+                                 f'<style>{DOC_CSS}</style><div class="doc"><p class="doc-note">{html.escape(note)}</p>{content}</div>')
+    return pages
+
+
+def documents():
+    groups = {}
+    for k, effort, item, kind, gist in DOCS:
+        groups.setdefault(effort, []).append((item, kind, gist))
+    out = ['<p class="lead-in">Every piece of work here ran the same way: a task and a branch; a profile of the source where data is read; '
+           'a design whose numbered decisions each carry their reason and evidence; a test plan written before the code; an implementation guide; '
+           'then a code review, a QA certification on the QA copy of the data, and a pull request. Claude, an AI agent, wrote these documents and did '
+           'the engineering; Ray Serrano made every decision, each quoted with its time in the documents themselves. They are the working files as kept '
+           'in Pilot, our knowledge base: every code in them is an address there.</p>']
+    for effort, docs in groups.items():
+        out.append(f'<h2>{html.escape(effort)}</h2><div class="docgrid">')
+        for item, kind, gist in docs:
+            out.append(f'<a class="brand-card doccard" href="{doc_slug(item)}"><span class="kind">{html.escape(kind)}</span><p>{html.escape(gist)}</p></a>')
+        out.append("</div>")
+    css = ('<style>.lead-in{max-width:70ch}.docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin:16px 0 8px}'
+           '.doccard .kind{font-weight:700;color:var(--ink);font-family:Figtree,sans-serif}.doccard p{margin:6px 0 0;font-size:15px;line-height:1.55}'
+           '.doccard:hover{box-shadow:0 10px 30px rgba(0,0,0,.12)}</style>')
+    return css + "\n".join(out)
+
+
 def page(env, name, title, lead, soon):
     text = html.unescape(title.replace("<mark>", "").replace("</mark>", ""))
     body = f'<div class="soon">{html.escape(soon)} Coming next.</div>'
@@ -197,6 +325,8 @@ def page(env, name, title, lead, soon):
                 '<iframe class="trial-map" src="trial-map.html?v=' + hashlib.sha256(trial_map().encode()).hexdigest()[:10] + '" title="The clinical trial world, one level at a time" loading="lazy"></iframe>'
                 '<style>.lead-in{max-width:70ch;margin:0 0 20px}.trial-map{width:100%;height:860px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow)}'
                 '@media(max-width:760px){.trial-map{height:1400px}}</style>')
+    if name == "documents.html":
+        body = documents()
     if name == "release-answers.html":
         body = release_answers()
     if name == "ask.html":
@@ -228,6 +358,9 @@ def page(env, name, title, lead, soon):
 
 def build(env, out):
     out.mkdir(parents=True, exist_ok=True)
+    for name, (title, lead, body) in doc_pages().items():
+        (out / name).write_text(page(env, name, html.escape(title), lead, "").replace(
+            '<div class="soon"> Coming next.</div>', body))
     (out / "trial-map.html").write_text(trial_map())
     for name, title, lead, soon in PAGES:
         (out / name).write_text(page(env, name, title, lead, soon))
