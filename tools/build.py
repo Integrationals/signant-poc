@@ -74,7 +74,7 @@ def ask_body(env):
 
 
 # The generated pages are built from Pilot items read through the Pilot connector into a folder outside the repository;
-# no Pilot text is committed (design D-6). The Release Answers' words record: knowledge 130, item 973.
+# no Pilot text is committed (design D-6). The Release Answers' words record: knowledge 130, item 975.
 SOURCES = pathlib.Path(os.environ.get("PILOT_COPIES", pathlib.Path.home() / ".cache/signant-site/pilot"))
 
 
@@ -86,7 +86,7 @@ def inline(s):
 
 def release_answers():
     """The Release Answers page: the words record's consumer text in the site's look; each prompt opens in Ask Sisu."""
-    text = (SOURCES / "k130ki973.md").read_text()
+    text = (SOURCES / "k130ki975.md").read_text()
     text = text[text.index("\n---\n") + 5:text.index("Provenance, outside the consumer text")]
     sections = {m.group(1): m.group(2).strip() for m in re.finditer(r"^#{2,3} (.+?)\n(.*?)(?=^#{2,3} |\Z)", text, re.S | re.M)}
     terms = text[:text.index("## ")].strip()
