@@ -1,5 +1,5 @@
 """The builder and the publisher take an environment and refuse to run without one (WE-2307 design D-4)."""
-import pathlib, subprocess, sys, tempfile, unittest
+import os, pathlib, subprocess, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -48,10 +48,32 @@ class EnvironmentTests(unittest.TestCase):
             self.assertIn("This is not Signant Health's site", text, p.name)
             self.assertIn("Ray Serrano, Integrationals", text, p.name)
 
+    def test_qa_build_calls_qa_sisu(self):
+        out = pathlib.Path(tempfile.mkdtemp())
+        result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        ask = (out / "ask.html").read_text()
+        self.assertIn('data-url="https://b45biqx4cmitgeojx62sldsalq0jgtgo', ask)
+        self.assertIn('data-env="qa"', ask)
+
     def test_publish_refuses_without_an_environment(self):
         for args in ([], ["--env", "prod"]):
             result = run("sh", "tools/publish.sh", *args)
             self.assertEqual(result.returncode, 2)
+
+    def test_publish_refuses_an_argument_it_does_not_know(self):
+        # WE-2361: a misplaced --dry-run once published the QA site for real (2026-12-07 22:20 UTC). git and the Pilot
+        # reader are stand-ins that only fail, so this test can never clone, push or read, even while the guard is missing.
+        stubs = pathlib.Path(tempfile.mkdtemp())
+        (stubs / "git").write_text("#!/bin/sh\necho stand-in git refused >&2\nexit 1\n")
+        (stubs / "git").chmod(0o755)
+        env = {**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}", "PILOT_READER": "false",
+               "PILOT_COPIES": str(stubs / "copies")}
+        for args in (["--env", "qa", "x", "--dry-run"], ["--env", "qa", "--dry-run", "x"], ["--env", "qa", "--dryrun"],
+                     ["--env", "dev", "--dry-run", "--dry-run"]):
+            result = subprocess.run(["sh", "tools/publish.sh", *args], cwd=ROOT, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2, (args, result.stderr))
+            self.assertIn("name the environment", result.stderr)
 
 
 if __name__ == "__main__":

@@ -5,14 +5,19 @@
 # usage: publish.sh --env dev|qa [--dry-run]
 # dev runs before every pull request into qa; qa runs after Ray merges into qa, from a clean checkout of qa's tip.
 set -eu
+# Exactly --env NAME, then --dry-run or nothing: any other argument is refused before anything is built (WE-2361).
+DRY=
+if [ "$#" -eq 3 ] && [ "$3" = "--dry-run" ]; then DRY=1
+elif [ "$#" -ne 2 ]; then echo "publish.sh: name the environment: --env dev or qa, then --dry-run or nothing" >&2; exit 2; fi
 case "${1:-} ${2:-}" in
   "--env dev") E=dev; REPO=signant-poc-dev ;;
   "--env qa") E=qa; REPO=signant-poc-qa ;;
   *) echo "publish.sh: name the environment: --env dev or qa" >&2; exit 2 ;;
 esac
 R=$(cd "$(dirname "$0")/.." && pwd); O=$(mktemp -d); W=$(mktemp -d)
+python3 "$R/tools/fetch_pilot.py" >/dev/null   # the Pilot items the build reads (WE-2361)
 python3 "$R/tools/build.py" --env "$E" --out "$O" >/dev/null
-if [ "${3:-}" = "--dry-run" ]; then echo "dry run: $E build in $O for Integrationals/$REPO"; exit 0; fi
+if [ -n "$DRY" ]; then echo "dry run: $E build in $O for Integrationals/$REPO"; exit 0; fi
 git clone -q --depth 1 "https://github.com/Integrationals/$REPO.git" "$W"
 find "$W" -mindepth 1 -maxdepth 1 ! -name .git ! -name CNAME ! -name .nojekyll -exec rm -rf {} +
 cp "$O"/*.html "$W"/

@@ -263,6 +263,9 @@ DOCS = [  # (knowledge, effort, item, kind, gist), by effort in delivery order (
  (131, "This site", 968, "Test plan", "The site's checks"),
 ]
 
+# Every Pilot item the build reads, fetched into SOURCES by tools/fetch_pilot.py before a build (WE-2361, site to QA).
+PILOT_ITEMS = [(k, item) for k, _, item, _, _ in DOCS] + [(130, 975), (122, 871), (131, 977)]
+
 # Private details masked when a Pilot item is built for the public site; Pilot keeps the item whole (design D-6). Order matters.
 MASKS = [
     (r"op://[^`\s|)]+", "[vault item]"),
