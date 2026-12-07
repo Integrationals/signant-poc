@@ -446,7 +446,7 @@ def build_log():
                     for h, body in re.findall(r"<p><b>(Landing|Integration|Marts and metrics|Sisu)\.</b> (.*?)</p>", out, re.S))
     out = re.sub(r"<p><b>Landing\.</b>.*?<p><b>Sisu\.</b>.*?</p>", lambda m: f'<div class="bl-parts">{parts}</div>', out, count=1, flags=re.S)
     return out.replace("</style>", ".bl-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:8px 0 10px}"
-                       ".bl-part h3{margin:0 0 6px}.bl-part p{margin:0;font-size:16px;line-height:1.6}</style>", 1)
+                       ".bl-part:first-child{grid-column:1/-1}.bl-part h3{margin:0 0 6px}.bl-part p{margin:0;font-size:16px;line-height:1.6}</style>", 1)
 
 
 def hero():
