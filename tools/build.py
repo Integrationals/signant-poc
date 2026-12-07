@@ -150,36 +150,57 @@ HOME = ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.hex-embed{width:100%
 def platform():
     """The Platform: DV Digest's "From source to agent" in form (knowledge 35 item 354): one flow, each layer with its one job,
     today and next marked, tap to enlarge."""
-    cols = [  # (x, boxes); each box: (title, line, next?)
-        (20,  [("Peanut allergy trial", "ImmPort, published", False), ("Sjögren's syndrome trial", "ImmPort, published", False),
-               ("A third source", "such as a trial's eCOA data", True)]),
-        (205, [("Landing and staging", "what ImmPort sends, as it arrives", False), ("Storage", "keyed, with history", False)]),
-        (390, [("The Clinical UDM", "every trial integrated once, 30 tables", False)]),
-        (575, [("The mart", "20 metric and dimension tables", False), ("Semantic layer", "57 governed metrics, 26 saved questions", False)]),
-        (760, [("Sisu", "the research agent", False), ("The dashboard", "every figure from the same metrics", False),
-               ("You", "in your own words", False), ("Any BI tool", "the same metrics, through dbt", True)]),
+    cols = [  # each column one step of the flow; each box: (title, its one job, next?)
+        [("Peanut allergy trial", "ImmPort, as published", False), ("Sjögren's syndrome trial", "ImmPort, as published", False),
+         ("A third source", "such as a trial's eCOA data", True)],
+        [("Landing and staging", "what ImmPort sends, as it arrives", False)],
+        [("Storage", "keyed, with history", False)],
+        [("The Clinical UDM", "every trial integrated once, 30 tables", False)],
+        [("The mart", "20 metric and dimension tables", False)],
+        [("Semantic layer", "57 governed metrics, 26 saved questions", False)],
+        [("Sisu", "the research agent", False), ("The dashboard", "the same metrics, shown", False),
+         ("You", "in your own words", False), ("Any BI tool", "the same metrics, through dbt", True)],
     ]
-    W, H, bw, bh = 945, 470, 165, 78
+    W, H, bw, gapx = 948, 520, 118, 20
+
+    def wrap(text, width):
+        words, lines, line = text.split(), [], ""
+        for w in words:
+            if len(line + " " + w) > width and line:
+                lines.append(line); line = w
+            else:
+                line = (line + " " + w).strip()
+        return lines + [line]
+
     out, centers = [], []
-    for x, boxes in cols:
-        gap = (H - 40 - len(boxes) * bh) / (len(boxes) + 1)
-        cs = []
-        for i, (t, line, nxt) in enumerate(boxes):
-            y = 20 + gap * (i + 1) + bh * i
+    for c, boxes in enumerate(cols):
+        x = c * (bw + gapx) + 4
+        sizes = []
+        for t, line, nxt in boxes:
+            tl, sl = wrap(t, 14), wrap(line, 19)
+            sizes.append((tl, sl, 18 + 17 * len(tl) + 15 * len(sl) + 8))
+        gap = (H - sum(h for *_, h in sizes)) / (len(boxes) + 1)
+        y, cs = gap, []
+        for (t, line, nxt), (tl, sl, h) in zip(boxes, sizes):
             dash = ' stroke-dasharray="6 5"' if nxt else ""
-            fill = "#ffffff" if nxt else ("#1A1A1A" if t == "The Clinical UDM" else "#e9fdfc")
-            ink = "#ffffff" if t == "The Clinical UDM" else "#1A1A1A"
-            out.append(f'<rect x="{x}" y="{y:.0f}" width="{bw}" height="{bh}" rx="12" fill="{fill}" stroke="#0b7d93" stroke-width="1.8"{dash}/>'
-                       f'<text x="{x+bw/2}" y="{y+30:.0f}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="700" font-size="14.5" fill="{ink}">{html.escape(t)}</text>'
-                       f'<text x="{x+bw/2}" y="{y+52:.0f}" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-size="12.5" fill="{ink}" opacity=".85">{html.escape(line)}</text>'
-                       + (f'<text x="{x+bw-10}" y="{y+16:.0f}" text-anchor="end" font-family="Roboto,sans-serif" font-weight="700" font-size="10" fill="#0b7d93" letter-spacing=".5">NEXT</text>' if nxt else ""))
-            cs.append((x, y + bh / 2))
+            udm = t == "The Clinical UDM"
+            fill, ink = ("#1A1A1A", "#ffffff") if udm else (("#ffffff", "#1A1A1A") if nxt else ("#e9fdfc", "#1A1A1A"))
+            g = [f'<rect x="{x}" y="{y:.0f}" width="{bw}" height="{h}" rx="12" fill="{fill}" stroke="#0b7d93" stroke-width="1.8"{dash}/>']
+            ty = y + 22
+            for l in tl:
+                g.append(f'<text x="{x+bw/2}" y="{ty:.0f}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="700" font-size="14" fill="{ink}">{html.escape(l)}</text>'); ty += 17
+            ty += 2
+            for l in sl:
+                g.append(f'<text x="{x+bw/2}" y="{ty:.0f}" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-size="12.5" fill="{ink}" opacity=".85">{html.escape(l)}</text>'); ty += 15
+            if nxt:
+                g.append(f'<text x="{x+bw-8}" y="{y-5:.0f}" text-anchor="end" font-family="Roboto,sans-serif" font-weight="700" font-size="10" fill="#0b7d93" letter-spacing=".5">NEXT</text>')
+            out.append("".join(g)); cs.append((x, y + h / 2)); y += h + gap
         centers.append(cs)
     lines = []
     for a_, b_ in zip(centers, centers[1:]):
         for (xa, ya) in a_:
             for (xb, yb) in b_:
-                lines.append(f'<path d="M{xa+bw} {ya:.0f} C{xa+bw+10} {ya:.0f} {xb-10} {yb:.0f} {xb} {yb:.0f}" fill="none" stroke="#9fd3dc" stroke-width="1.4"/>')
+                lines.append(f'<path d="M{xa+bw} {ya:.0f} C{xa+bw+12} {ya:.0f} {xb-12} {yb:.0f} {xb} {yb:.0f}" fill="none" stroke="#9fd3dc" stroke-width="1.6"/>')
     svg = (f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="From the trials as published to the answers: each layer and its one job">'
            + "".join(lines) + "".join(out) + "</svg>")
     layers = [
