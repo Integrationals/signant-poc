@@ -29,6 +29,8 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual((out / "release-answers.html").read_text().count('class="ra-card"'), 24)
         self.assertIn('data-url="https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx', (out / "ask.html").read_text())
         self.assertIn("/latest?embedded=true", (out / "index.html").read_text())
+        self.assertIn("signant-hex-height", (out / "index.html").read_text())
+        self.assertIn('class="dd-data"', (out / "platform.html").read_text())
         ask = (out / "ask.html").read_text()
         self.assertEqual(ask.count('<button type="button" class="s">'), 4)
         self.assertEqual(ask.count('<svg class="sisu'), 2)

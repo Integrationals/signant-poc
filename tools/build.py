@@ -138,8 +138,13 @@ def trial_map():
 # The dashboard: the Hex app "Signant trial dashboard", shared to anyone with the link, App only; framed as the reference's
 # (k111ki802, design D-9), 960 wide in a full-width wrapper. Its address ends in latest, so republishing reaches the site.
 HEX_APP = "https://app.hex.tech/01a24dac-5ea1-702e-ac15-6ee502f7c30b/app/01a24dcd-8940-72a9-99b5-c236d1dea083/latest?embedded=true"
+# The app reports its height whenever it changes; its origin arrives as null (Hex sandboxes it), so the message is checked by
+# its type and a sane range (the Hex session, task 2307 comment 2287).
+HEIGHT_LISTENER = ('<script>window.addEventListener("message",function(e){var d=e.data;if(!d||d.type!=="signant-hex-height")return;'
+                   'var h=Number(d.height);if(!isFinite(h)||h<200||h>8000)return;var f=document.querySelector(".hex-embed iframe");'
+                   'if(f)f.style.height=Math.ceil(h+24)+"px";});</script>')
 HOME = ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.hex-embed{width:100%}'
-        '.hex-embed iframe{display:block;width:100%;max-width:960px;height:2700px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
+        '.hex-embed iframe{display:block;width:100%;max-width:960px;height:900px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
         '.next{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:28px 0 0}.next h3{margin:0 0 6px}.next p{margin:0 0 12px;font-size:16px}</style>'
         '<p class="home-intro">The trials come from ImmPort, the public immunology data repository: a skin patch for peanut allergy, and a drug for Sjögren\'s syndrome. '
         'Both are integrated once into one universal data model, in which a subject, a visit or a test means the same thing in every trial. '
@@ -147,84 +152,35 @@ HOME = ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.hex-embed{width:100%
         'The dashboard has three views, Did it work?, Who responds? and Running the trials, a switch between the two trials, and every bar opens on the people behind it.</p>'
         '<div class="next"><a class="brand-card" href="ask.html"><h3>Ask Sisu</h3><p>Put your own question to the trials, in your own words.</p><span class="brand-btn">Ask Sisu</span></a>'
         '<a class="brand-card" href="release-answers.html"><h3>Release Answers</h3><p>Twenty-four questions this release answers, each a prompt with its expected answer.</p><span class="brand-btn mint">Read them</span></a></div>'
-        f'<h2 style="margin-top:40px">The dashboard</h2><div class="hex-embed"><iframe title="Signant trial dashboard, a Hex app" src="{HEX_APP}" loading="lazy"></iframe></div>')
+        f'<h2 style="margin-top:40px">The dashboard</h2><div class="hex-embed"><iframe title="Signant trial dashboard, a Hex app" src="{HEX_APP}" loading="lazy"></iframe></div>' + HEIGHT_LISTENER)
+
+
+def digest_diagram(views):
+    """A Digest Diagram (Standard: Digest Diagrams, knowledge 1 item 808): level 0 first, each boxed step opening its view,
+    Up one and Start, each view at #its-id. DataBP's tools/digest_diagram.js at 1b8c951, unchanged; the look is Signant's."""
+    root = next(k for k, v in views.items() if v["parent"] is None)
+    data = json.dumps(views, ensure_ascii=False).replace("</", "<\\/")
+    return ('<section class="dd" id="dd-' + root + '" data-root="' + root + '">'
+            '<style>' + (ROOT / "tools" / "digest_diagram.css").read_text().strip() + '</style>'
+            '<p class="dd-crumbs"></p><h3 class="dd-title"></h3><p class="dd-lead"></p>'
+            '<div class="dd-bar"><button type="button" class="dd-up">Up one</button><button type="button" class="dd-home">Start</button></div>'
+            '<div class="dd-diagram"></div><table class="dd-facts"><thead><tr></tr></thead><tbody></tbody></table><p class="dd-note"></p>'
+            '<script type="application/json" class="dd-data">' + data + '</script>'
+            '<script>' + (ROOT / "tools" / "digest_diagram.js").read_text().strip() + '</script></section>')
 
 
 def platform():
-    """The Platform: DV Digest's "From source to agent" in form (knowledge 35 item 354): one flow, each layer with its one job,
-    today and next marked, tap to enlarge."""
-    cols = [  # each column one step of the flow; each box: (title, its one job, next?)
-        [("Peanut allergy trial", "ImmPort, as published", False), ("Sjögren's syndrome trial", "ImmPort, as published", False),
-         ("A third source", "such as a trial's eCOA data", True)],
-        [("Landing and staging", "what ImmPort sends, as it arrives", False)],
-        [("Storage", "keyed, with history", False)],
-        [("The Clinical UDM", "every trial integrated once, 30 tables", False)],
-        [("The mart", "20 metric and dimension tables", False)],
-        [("Defined metrics", "57 metrics, 26 saved questions", False)],
-        [("Sisu", "the research agent", False), ("The dashboard", "the same metrics, shown", False),
-         ("You", "in your own words", False), ("Any BI tool", "the same metrics, through a connector", True)],
-    ]
-    W, H, bw, gapx = 958, 520, 118, 20
-
-    def wrap(text, width):
-        words, lines, line = text.split(), [], ""
-        for w in words:
-            if len(line + " " + w) > width and line:
-                lines.append(line); line = w
-            else:
-                line = (line + " " + w).strip()
-        return lines + [line]
-
-    out, centers = [], []
-    for c, boxes in enumerate(cols):
-        x = c * (bw + gapx) + 4
-        sizes = []
-        for t, line, nxt in boxes:
-            tl, sl = wrap(t, 14), wrap(line, 19)
-            sizes.append((tl, sl, 18 + 17 * len(tl) + 15 * len(sl) + 8))
-        gap = (H - sum(h for *_, h in sizes)) / (len(boxes) + 1)
-        y, cs = gap, []
-        for (t, line, nxt), (tl, sl, h) in zip(boxes, sizes):
-            dash = ' stroke-dasharray="6 5"' if nxt else ""
-            udm = t == "The Clinical UDM"
-            fill, ink = ("#1A1A1A", "#ffffff") if udm else (("#ffffff", "#1A1A1A") if nxt else ("#e9fdfc", "#1A1A1A"))
-            g = [f'<rect x="{x}" y="{y:.0f}" width="{bw}" height="{h}" rx="12" fill="{fill}" stroke="#0b7d93" stroke-width="1.8"{dash}/>']
-            ty = y + 22
-            for l in tl:
-                g.append(f'<text x="{x+bw/2}" y="{ty:.0f}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="700" font-size="14" fill="{ink}">{html.escape(l)}</text>'); ty += 17
-            ty += 2
-            for l in sl:
-                g.append(f'<text x="{x+bw/2}" y="{ty:.0f}" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-size="12.5" fill="{ink}" opacity=".85">{html.escape(l)}</text>'); ty += 15
-            if nxt:
-                g.append(f'<text x="{x+bw-8}" y="{y-5:.0f}" text-anchor="end" font-family="Roboto,sans-serif" font-weight="700" font-size="10" fill="#0b7d93" letter-spacing=".5">NEXT</text>')
-            out.append("".join(g)); cs.append((x, y + h / 2)); y += h + gap
-        centers.append(cs)
-    lines = []
-    for a_, b_ in zip(centers, centers[1:]):
-        for (xa, ya) in a_:
-            for (xb, yb) in b_:
-                lines.append(f'<path d="M{xa+bw} {ya:.0f} C{xa+bw+12} {ya:.0f} {xb-12} {yb:.0f} {xb} {yb:.0f}" fill="none" stroke="#9fd3dc" stroke-width="1.6"/>')
-    svg = (f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="From the trials as published to the answers: each layer and its one job">'
-           + "".join(lines) + "".join(out) + "</svg>")
-    layers = [
-        ("Landing and staging", "Each trial's files, as ImmPort publishes them, loaded as they arrive and typed, each row given its key and a fingerprint that tells an unchanged row from a changed one."),
-        ("Storage", "Every row kept with its history, so any answer can be traced back to the release it came from."),
-        ("The Clinical UDM", "The integration layer: a universal data model in which a subject, a site, an arm, a visit, a test and its findings mean the same thing in every trial. A new trial is mapped into it once; nothing downstream changes."),
-        ("The mart and its defined metrics", "Tables with one row per subject, per test or per finding, as each question needs, and the metrics defined over them, each with its definition in plain words. The dashboard and Sisu read only these metrics."),
-        ("Sisu and the dashboard", "Two consumers of one set of metrics: the dashboard shows them, Sisu answers questions with them, and both give the same figure for the same question."),
-    ]
-    rows = "".join(f'<div class="brand-card"><h3>{html.escape(t)}</h3><p>{html.escape(d)}</p></div>' for t, d in layers)
-    return ('<style>.pf-intro{max-width:70ch;margin:0 0 20px}.pf-fig{display:block;background:#fff;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);padding:12px;margin:0 0 6px}'
-            '.pf-hint{font-size:14px;color:var(--muted);margin:0 0 32px}.pf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}'
-            '.pf-grid h3{margin:0 0 6px;font-size:19px}.pf-grid p{margin:0;font-size:16px}.pf-test{margin:32px 0 0;max-width:70ch}</style>'
-            '<p class="pf-intro">From the trials as ImmPort publishes them to the answers you read. Each step below has one job, and each is built and tested on every release; '
-            'the Clinical UDM is our universal data model for clinical trials, and the dashed boxes are what comes next.</p>'
-            f'<a class="pf-fig" href="platform-flow.svg" target="_blank" rel="noopener">{svg}</a><p class="pf-hint">Tap the picture to open it full size.</p>'
-            f'<div class="pf-grid">{rows}</div>'
+    """The Platform: a Digest Diagram whose views are kept in Pilot (knowledge 131, item 977), then the testing line."""
+    text = (SOURCES / "k131ki977.md").read_text()
+    views = json.loads(text[text.index("```json") + 7:text.rindex("```")])
+    return ('<style>.pf-intro{max-width:70ch;margin:0 0 12px}.pf-test{margin:32px 0 0;max-width:70ch}</style>'
+            '<p class="pf-intro">From the trials as ImmPort publishes them to the answers you read, in five steps. Each step has one job, and each is built '
+            'and tested on every release; the Clinical UDM is our universal data model for clinical trials. Click a step marked open to go a level down; '
+            'Up one and Start bring you back.</p>'
+            + digest_diagram(views) +
             '<p class="pf-test">Every build is tested in seven layers: the database\'s own keys and rules; tests of each step of the code; checks that the data obeys the '
             'trials\' own logic; watches for unexpected change; each figure reconciled against its source; and last, the metrics as the '
-            'dashboard and Sisu read them. The designs, test plans and guides behind each layer are on the <a href="documents.html">Documents</a> page.</p>',
-            svg)
+            'dashboard and Sisu read them. The designs, test plans and guides behind each step are on the <a href="documents.html">Documents</a> page.</p>')
 
 
 def page(env, name, title, lead, soon):
@@ -234,7 +190,7 @@ def page(env, name, title, lead, soon):
     if name == "index.html":
         body = HOME
     if name == "platform.html":
-        body = platform()[0]
+        body = platform()
     if name == "business.html":
         body = ('<p class="lead-in">Who takes part in a clinical trial, what happens inside one, and where Signant Health and the trial\'s data fit. '
                 'Tap any box for a short definition and the universal data model concept it maps to; filled boxes open a level down, and boxes marked in this POC, short for this proof of concept, are held in its data and name the tables that hold them.</p>'
@@ -273,7 +229,6 @@ def page(env, name, title, lead, soon):
 def build(env, out):
     out.mkdir(parents=True, exist_ok=True)
     (out / "trial-map.html").write_text(trial_map())
-    (out / "platform-flow.svg").write_text(platform()[1].replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1))
     for name, title, lead, soon in PAGES:
         (out / name).write_text(page(env, name, title, lead, soon))
     return [name for name, *_ in PAGES]
