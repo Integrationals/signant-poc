@@ -19,19 +19,19 @@ FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
 # The pages, in the header's order (design D-2): file, title with its highlighted word, lead, what comes there.
 PAGES = [
     ("index.html", "The path from trial data to <mark>answers</mark>",
-     "Two public clinical trials, integrated once into a universal model, answered by a dashboard and by Sisu.",
+     "EvidentAI, the working title of this proof of concept, turns two public clinical trials into answers: on a dashboard, and from Sisu, its research agent.",
      "The dashboard, the Hex app, is embedded here."),
     ("business.html", "The clinical trial <mark>world</mark>",
      "What a trial must prove, who takes part, and where Signant Health and the trial's data fit.",
      "The business story: clinical trials and Signant's place in them."),
     ("platform.html", "From source to <mark>answer</mark>",
-     "The trials as published, the Clinical UDM, and the governed semantic layer every answer reads.",
+     "How two published trials become answers: one universal model, one set of defined metrics, two ways to read them.",
      "The platform: landing, the integration layer, the marts and the semantic layer."),
     ("ask.html", "Ask <mark>Sisu</mark>",
-     "Sisu answers questions about the two trials in your own words. Every number comes from a query on the trials' governed metrics, the same ones the dashboard reads.",
+     "Sisu, this proof of concept's research agent, answers questions about the two trials in your own words. Every number comes from a query on the trials' defined metrics, the same ones the dashboard reads.",
      "Sisu's conversation."),
     ("release-answers.html", "EvidentAI v2026.12.1 Release <mark>Answers</mark>",
-     "Twenty-four questions this release answers, each a prompt you can put to Sisu, with the answer to expect.",
+     "Twenty-four questions this release answers, each a prompt you can put to Sisu with the answer to expect. Each expected answer gives the date it was read and the environment, QA, the copy of the data this site reads.",
      "The Release Answers."),
     ("build-log.html", "How it was <mark>built</mark>",
      "The work, in the order it was done.",
@@ -139,9 +139,10 @@ HEX_APP = "https://app.hex.tech/01a24dac-5ea1-702e-ac15-6ee502f7c30b/app/01a24dc
 HOME = ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.hex-embed{width:100%}'
         '.hex-embed iframe{display:block;width:100%;max-width:960px;height:2700px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
         '.next{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:28px 0 0}.next h3{margin:0 0 6px}.next p{margin:0 0 12px;font-size:16px}</style>'
-        '<p class="home-intro">Two public clinical trials, a peanut allergy patch and a Sjögren\'s syndrome drug, integrated once into a universal data model. '
-        'The dashboard below reads every figure from the governed semantic layer: three views, Did it work?, Who responds? and Running the trials, '
-        'a switch between the trials, and every bar opening on the people behind it. Sisu answers from the same metrics.</p>'
+        '<p class="home-intro">The trials come from ImmPort, the public immunology data repository: a skin patch for peanut allergy, and a drug for Sjögren\'s syndrome. '
+        'Both are integrated once into one universal data model, in which a subject, a visit or a test means the same thing in every trial. '
+        'Each figure is then defined once, as a metric, and both the dashboard below and Sisu read only those metrics, so they always agree. '
+        'The dashboard has three views, Did it work?, Who responds? and Running the trials, a switch between the two trials, and every bar opens on the people behind it.</p>'
         '<div class="next"><a class="brand-card" href="ask.html"><h3>Ask Sisu</h3><p>Put your own question to the trials, in your own words.</p><span class="brand-btn">Ask Sisu</span></a>'
         '<a class="brand-card" href="release-answers.html"><h3>Release Answers</h3><p>Twenty-four questions this release answers, each a prompt with its expected answer.</p><span class="brand-btn mint">Read them</span></a></div>'
         f'<h2 style="margin-top:40px">The dashboard</h2><div class="hex-embed"><iframe title="Signant trial dashboard, a Hex app" src="{HEX_APP}" loading="lazy"></iframe></div>')
@@ -157,9 +158,9 @@ def platform():
         [("Storage", "keyed, with history", False)],
         [("The Clinical UDM", "every trial integrated once, 30 tables", False)],
         [("The mart", "20 metric and dimension tables", False)],
-        [("Semantic layer", "57 governed metrics, 26 saved questions", False)],
+        [("Defined metrics", "57 metrics, 26 saved questions", False)],
         [("Sisu", "the research agent", False), ("The dashboard", "the same metrics, shown", False),
-         ("You", "in your own words", False), ("Any BI tool", "the same metrics, through dbt", True)],
+         ("You", "in your own words", False), ("Any BI tool", "the same metrics, through a connector", True)],
     ]
     W, H, bw, gapx = 958, 520, 118, 20
 
@@ -204,23 +205,23 @@ def platform():
     svg = (f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="From the trials as published to the answers: each layer and its one job">'
            + "".join(lines) + "".join(out) + "</svg>")
     layers = [
-        ("Landing and staging", "Each trial's files, as ImmPort publishes them, loaded as they arrive and typed, each row given its key and the hash that tells a reload from a change."),
+        ("Landing and staging", "Each trial's files, as ImmPort publishes them, loaded as they arrive and typed, each row given its key and a fingerprint that tells an unchanged row from a changed one."),
         ("Storage", "Every row kept with its history, so any answer can be traced back to the release it came from."),
         ("The Clinical UDM", "The integration layer: a universal data model in which a subject, a site, an arm, a visit, a test and its findings mean the same thing in every trial. A new trial is mapped into it once; nothing downstream changes."),
-        ("The mart and the semantic layer", "Metric tables at the grain each question needs, and the governed metrics over them, each with its plain-language definition. The dashboard and Sisu read only these."),
+        ("The mart and its defined metrics", "Tables with one row per subject, per test or per finding, as each question needs, and the metrics defined over them, each with its definition in plain words. The dashboard and Sisu read only these metrics."),
         ("Sisu and the dashboard", "Two consumers of one set of metrics: the dashboard shows them, Sisu answers questions with them, and both give the same figure for the same question."),
     ]
     rows = "".join(f'<div class="brand-card"><h3>{html.escape(t)}</h3><p>{html.escape(d)}</p></div>' for t, d in layers)
     return ('<style>.pf-intro{max-width:70ch;margin:0 0 20px}.pf-fig{display:block;background:#fff;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);padding:12px;margin:0 0 6px}'
             '.pf-hint{font-size:14px;color:var(--muted);margin:0 0 32px}.pf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}'
             '.pf-grid h3{margin:0 0 6px;font-size:19px}.pf-grid p{margin:0;font-size:16px}.pf-test{margin:32px 0 0;max-width:70ch}</style>'
-            '<p class="pf-intro">From the trials as published to the answers you read. Each layer has one job, and each is built and tested on every release; '
-            'the dashed boxes are next.</p>'
+            '<p class="pf-intro">From the trials as ImmPort publishes them to the answers you read. Each step below has one job, and each is built and tested on every release; '
+            'the Clinical UDM is our universal data model for clinical trials, and the dashed boxes are what comes next.</p>'
             f'<a class="pf-fig" href="platform-flow.svg" target="_blank" rel="noopener">{svg}</a><p class="pf-hint">Tap the picture to open it full size.</p>'
             f'<div class="pf-grid">{rows}</div>'
-            '<p class="pf-test">Every build is tested in seven layers, from the warehouse\'s own keys and constraints, through unit tests of each '
-            'transformation, assertions and detectors on the data, and reconciliations of each figure against its source, to the semantic surface the '
-            'dashboard and Sisu read. The designs, test plans and guides behind each layer are on the <a href="documents.html">Documents</a> page.</p>',
+            '<p class="pf-test">Every build is tested in seven layers: the database\'s own keys and rules; tests of each step of the code; checks that the data obeys the '
+            'trials\' own logic; watches for unexpected change; each figure reconciled against its source; and last, the metrics as the '
+            'dashboard and Sisu read them. The designs, test plans and guides behind each layer are on the <a href="documents.html">Documents</a> page.</p>',
             svg)
 
 
@@ -234,7 +235,7 @@ def page(env, name, title, lead, soon):
         body = platform()[0]
     if name == "business.html":
         body = ('<p class="lead-in">Who takes part in a clinical trial, what happens inside one, and where Signant Health and the trial\'s data fit. '
-                'Tap any box for a short definition and the universal data model concept it maps to; filled boxes open a level down, and boxes marked in this POC name the tables that hold them.</p>'
+                'Tap any box for a short definition and the universal data model concept it maps to; filled boxes open a level down, and boxes marked in this POC, short for this proof of concept, are held in its data and name the tables that hold them.</p>'
                 '<iframe class="trial-map" src="trial-map.html?v=' + hashlib.sha256(trial_map().encode()).hexdigest()[:10] + '" title="The clinical trial world, one level at a time" loading="lazy"></iframe>'
                 '<style>.lead-in{max-width:70ch;margin:0 0 20px}.trial-map{width:100%;height:860px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow)}'
                 '@media(max-width:760px){.trial-map{height:1400px}}</style>')
@@ -248,7 +249,7 @@ def page(env, name, title, lead, soon):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{html.escape(text)} · EvidentAI, a Signant POC</title>
+<title>{html.escape(text)} · EvidentAI, a Signant proof of concept</title>
 {FONTS}
 <style>
 {(ROOT / "tools" / "brand.css").read_text().strip()}
