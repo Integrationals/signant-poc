@@ -30,7 +30,7 @@ class EnvironmentTests(unittest.TestCase):
         for p in out.glob("doc-*.html"):
             for private in ("mgb11914", "tz463", "op://", "523608012184"):
                 self.assertNotIn(private, p.read_text(), p.name)
-        self.assertEqual((out / "release-answers.html").read_text().count('class="ra-card"'), 24)
+        self.assertEqual((out / "release-answers.html").read_text().count('class="ra-card '), 24)
         self.assertIn('data-url="https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx', (out / "ask.html").read_text())
         self.assertIn("/latest?embedded=true", (out / "index.html").read_text())
         self.assertTrue((out / "model" / "integration" / "index.htm").is_file())

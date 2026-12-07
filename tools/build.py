@@ -96,21 +96,31 @@ def release_answers():
     prompts = re.findall(r'^(\d+)\. "(.+?)"\n\s+(Expected, [^:]+:) (.+)$', sections["Prompts you can run"], re.M)
     heads = dict(re.findall(r'^(\d+)\. \*\*.+?\*\* (.+)$', sections["Questions this release answers"], re.M))
     assert len(prompts) == 24, len(prompts)
+    def figures(s):
+        # Each number in an expected answer stands out, so the eye finds the figures first.
+        return re.sub(r"(\d[\d,]*(?:\.\d+)?(?:%| of \d[\d,]*)?)", r"<b>\1</b>", html.escape(s))
     cards = "".join(
-        f'<div class="ra-card"><p class="ra-q"><span class="ra-n">{n}</span>{html.escape(q)}</p>'
-        f'<p class="ra-h">{html.escape(heads.get(n, ""))}</p>'
-        f'<p class="ra-a"><b>{html.escape(lbl)}</b> {html.escape(a)}</p>'
-        f'<a class="arrow-link ra-ask" href="ask.html?q={html.escape(re.sub(" ", "%20", q))}">Ask Sisu</a></div>' for n, q, lbl, a in prompts)
+        f'<div class="ra-card reveal"><div class="ra-top"><span class="ra-n">{n}</span><p class="ra-q">{html.escape(q)}</p></div>'
+        f'<div class="ra-body"><p class="ra-h">{html.escape(heads.get(n, ""))}</p>'
+        f'<div class="ra-exp"><span class="ra-tag">{html.escape(lbl.rstrip(":"))}</span><p>{figures(a)}</p></div>'
+        f'<a class="arrow-link ra-ask" href="ask.html?q={html.escape(re.sub(" ", "%20", q))}">Ask Sisu</a></div></div>' for n, q, lbl, a in prompts)
     def bullets(block):
         out, items = [], [l[2:] for l in block.split("\n") if l.startswith("- ")]
         paras = [l for l in block.split("\n\n") if l and not l.startswith("- ")]
         return "".join(f"<p>{inline(p)}</p>" for p in paras) + ("<ul>" + "".join(f"<li>{inline(i)}</li>" for i in items) + "</ul>" if items else "")
     css = ("<style>.ra-intro{max-width:70ch}.ra-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:24px 0}"
-           ".ra-card{background:#fff;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);padding:18px 20px;display:flex;flex-direction:column}"
-           ".ra-q{font-family:Figtree,sans-serif;font-weight:700;color:var(--ink);margin:0 0 8px;font-size:18px;line-height:1.35}"
-           ".ra-n{display:inline-block;min-width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;background:var(--mint);margin-right:8px;font-size:14px}"
-           ".ra-h{margin:0 0 8px;font-size:17px;font-weight:600;color:var(--ink)}.ra-a{margin:0 0 12px;font-size:15.5px;line-height:1.55;flex:1;color:var(--muted)}.ra-a b{font-weight:600;color:var(--muted)}"
-           ".ra-ask{align-self:flex-start}.ra-card{transition:transform .2s,box-shadow .2s}.ra-card:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(154,161,177,.32)}"
+           ".ra-card{background:#fff;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;transition:transform .2s,box-shadow .2s}"
+           ".ra-card:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(154,161,177,.32)}"
+           ".ra-top{background:var(--mint-soft);border-bottom:1px solid var(--mint);padding:16px 20px;display:flex;gap:12px;align-items:flex-start;position:relative;overflow:hidden}"
+           ".ra-top:after{content:'';position:absolute;width:90px;height:90px;border-radius:50%;right:-30px;top:-40px;background:rgba(35,184,214,.14)}"
+           ".ra-q{font-family:Figtree,sans-serif;font-weight:700;color:var(--ink);margin:0;font-size:18px;line-height:1.35;position:relative;z-index:1}"
+           ".ra-n{flex:none;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#000;color:var(--mint);font-family:Figtree,sans-serif;font-weight:700;font-size:14px}"
+           ".ra-body{padding:16px 20px 18px;display:flex;flex-direction:column;flex:1}"
+           ".ra-h{margin:0 0 12px;font-family:Figtree,sans-serif;font-size:19px;font-weight:700;line-height:1.35;color:var(--ink);border-left:4px solid var(--mint);padding-left:12px}"
+           ".ra-exp{background:var(--gray);border-radius:8px;padding:12px 14px;margin:0 0 14px;flex:1}"
+           ".ra-tag{display:block;font-family:Roboto,sans-serif;font-weight:700;font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;color:#0b7d93;margin:0 0 6px}"
+           ".ra-exp p{margin:0;font-size:15px;line-height:1.55;color:var(--text)}.ra-exp b{font-family:Figtree,sans-serif;font-weight:700;color:var(--ink);background:rgba(182,249,246,.7);padding:0 3px;border-radius:3px}"
+           ".ra-ask{align-self:flex-start}"
            ".ra-sect h2{margin-top:40px}</style>")
     return (css + f'<div class="ra-intro"><p>{inline(sections["For Signant Health"])}</p>' + "".join(f"<p>{inline(x)}</p>" for x in terms.split("\n\n") if x.strip()) + '</div>'
             + warm("Every expected answer was read from <mark>QA</mark>, the same copy of the data the dashboard and Sisu read.")
