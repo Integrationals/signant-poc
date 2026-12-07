@@ -126,6 +126,8 @@ def trial_map():
     t = t.replace('"Space Grotesk"', 'Figtree').replace("Inter,", '"Source Sans 3",')
     t = re.sub(r'<header class="band">.*?</header>', '', t, count=1, flags=re.S)
     t = t.replace("Green-edged", "Teal-edged")
+    # the centre box stays dark when it is also the selected box, so its white title stays readable
+    t = t.replace("</style>", "g.center rect,g.center.sel rect{fill:var(--ink)!important;stroke:var(--ink)}g.center text{fill:#fff!important}</style>", 1)
     if "--g:#0b7d93" not in t:
         sys.exit("build.py: the map's colours were not found")
     return t
