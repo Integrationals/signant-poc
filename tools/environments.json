@@ -1,0 +1,2 @@
+{"dev": {"sisu": "https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx.lambda-url.us-east-1.on.aws/", "repo": "signant-poc-dev"},
+ "qa":  {"sisu": "", "repo": "signant-poc-qa"}}

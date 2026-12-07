@@ -1,0 +1,41 @@
+"""The builder and the publisher take an environment and refuse to run without one (WE-2307 design D-4)."""
+import pathlib, subprocess, sys, tempfile, unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+
+def run(*args):
+    return subprocess.run(list(args), cwd=ROOT, capture_output=True, text=True)
+
+
+class EnvironmentTests(unittest.TestCase):
+    def test_build_refuses_without_an_environment(self):
+        result = run(sys.executable, "tools/build.py", "--out", tempfile.mkdtemp())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("name the environment", result.stderr)
+
+    def test_build_refuses_production(self):
+        result = run(sys.executable, "tools/build.py", "--env", "prod", "--out", tempfile.mkdtemp())
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_dev_build_has_every_page_and_dev_sisu(self):
+        out = pathlib.Path(tempfile.mkdtemp())
+        result = run(sys.executable, "tools/build.py", "--env", "dev", "--out", str(out))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(sorted(p.name for p in out.glob("*.html")),
+                         sorted(["index.html", "business.html", "platform.html", "ask.html",
+                                 "build-log.html", "documents.html", "next-steps.html"]))
+        self.assertIn('data-url="https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx', (out / "ask.html").read_text())
+        for p in out.glob("*.html"):
+            text = p.read_text()
+            self.assertIn("This is not Signant Health's site", text, p.name)
+            self.assertIn("Ray Serrano, Integrationals", text, p.name)
+
+    def test_publish_refuses_without_an_environment(self):
+        for args in ([], ["--env", "prod"]):
+            result = run("sh", "tools/publish.sh", *args)
+            self.assertEqual(result.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
