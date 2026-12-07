@@ -319,15 +319,15 @@ def build_log():
         return ('<div class="tw"><table><thead><tr>' + "".join(f"<th>{h}</th>" for h in head) + "</tr></thead><tbody>"
                 + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table></div>")
     steps = [
-        ("26 Nov", "Landing", "Both trials' files, as published, into Snowflake: 249 tables, every column kept as text."),
-        ("28 Nov", "Profiles", "Each trial read column by column: what every field holds, how complete it is, and what it can and cannot answer."),
-        ("1 Dec", "Integration design agreed", "Each decision on how the trials enter the universal model, with its reason and the evidence for it."),
-        ("4 Dec", "Integration layer certified", "Trials, arms, centers, subjects and each subject's path from screening to exit, built and passed on the QA copy."),
-        ("6 Dec, early", "Treatment outcomes certified", "Lab tests, food challenges and their findings added to the same model: 13 more tables."),
-        ("6 Dec, afternoon", "Marts and metrics certified", "Twenty tables for analysis and 57 defined metrics, starting from 24 questions a trial sponsor asks."),
-        ("6 to 7 Dec", "Dashboard, Sisu and this site", "The Hex app and Sisu, both reading the same metrics; this site, built from the documents themselves."),
+        ("Landing", "Both trials' files, as published, into Snowflake: 249 tables, every column kept as text."),
+        ("Profiles", "Each trial read column by column: what every field holds, how complete it is, and what it can and cannot answer."),
+        ("Integration design agreed", "Each decision on how the trials enter the universal model, with its reason and the evidence for it."),
+        ("Integration layer certified", "Trials, arms, centers, subjects and each subject's path from screening to exit, built and passed on the QA copy."),
+        ("Treatment outcomes certified", "Lab tests, food challenges and their findings added to the same model: 13 more tables."),
+        ("Marts and metrics certified", "Twenty tables for analysis and 57 defined metrics, starting from 24 questions a trial sponsor asks."),
+        ("Dashboard, Sisu and this site", "The Hex app and Sisu, both reading the same metrics; this site, built from the documents themselves."),
     ]
-    timeline = "".join(f'<li><span class="bl-when">{w}</span><b>{t}</b><p>{d}</p></li>' for w, t, d in steps)
+    timeline = "".join(f'<li><b>{t}</b><p>{d}</p></li>' for t, d in steps)
     css = ("<style>.bl{max-width:1000px}.bl p,.bl li{line-height:1.65}.bl h2{margin-top:44px}"
            ".bl .tw{overflow-x:auto;margin:14px 0 24px;border:1px solid var(--mint);border-radius:10px;background:#fff}"
            ".bl table{border-collapse:collapse;width:100%;font-size:15.5px}.bl th{background:var(--mint);text-align:left;font-family:Figtree,sans-serif}"
