@@ -91,9 +91,11 @@ def release_answers():
     sections = {m.group(1): m.group(2).strip() for m in re.finditer(r"^#{2,3} (.+?)\n(.*?)(?=^#{2,3} |\Z)", text, re.S | re.M)}
     terms = text[:text.index("## ")].strip()
     prompts = re.findall(r'^(\d+)\. "(.+?)"\n\s+(Expected, [^:]+:) (.+)$', sections["Prompts you can run"], re.M)
+    heads = dict(re.findall(r'^(\d+)\. \*\*.+?\*\* (.+)$', sections["Questions this release answers"], re.M))
     assert len(prompts) == 24, len(prompts)
     cards = "".join(
         f'<div class="ra-card"><p class="ra-q"><span class="ra-n">{n}</span>{html.escape(q)}</p>'
+        f'<p class="ra-h">{html.escape(heads.get(n, ""))}</p>'
         f'<p class="ra-a"><b>{html.escape(lbl)}</b> {html.escape(a)}</p>'
         f'<a class="ra-ask" href="ask.html?q={html.escape(re.sub(" ", "%20", q))}">Ask Sisu ›</a></div>' for n, q, lbl, a in prompts)
     def bullets(block):
@@ -104,11 +106,11 @@ def release_answers():
            ".ra-card{background:#fff;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);padding:18px 20px;display:flex;flex-direction:column}"
            ".ra-q{font-family:Figtree,sans-serif;font-weight:700;color:var(--ink);margin:0 0 8px;font-size:18px;line-height:1.35}"
            ".ra-n{display:inline-block;min-width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;background:var(--mint);margin-right:8px;font-size:14px}"
-           ".ra-a{margin:0 0 12px;font-size:16px;line-height:1.55;flex:1}.ra-a b{font-weight:600;color:var(--muted)}"
+           ".ra-h{margin:0 0 8px;font-size:17px;font-weight:600;color:var(--ink)}.ra-a{margin:0 0 12px;font-size:15.5px;line-height:1.55;flex:1;color:var(--muted)}.ra-a b{font-weight:600;color:var(--muted)}"
            ".ra-ask{align-self:flex-start;font-family:Roboto,sans-serif;font-weight:700;font-size:13px;letter-spacing:.4px;text-transform:uppercase;"
            "background:var(--black);color:var(--mint);text-decoration:none;border-radius:50px;padding:8px 16px}"
            ".ra-sect h2{margin-top:40px}</style>")
-    return (css + f'<div class="ra-intro"><p>{inline(sections["For Signant Health"])}</p><p>{inline(terms)}</p></div>'
+    return (css + f'<div class="ra-intro"><p>{inline(sections["For Signant Health"])}</p>' + "".join(f"<p>{inline(x)}</p>" for x in terms.split("\n\n") if x.strip()) + '</div>'
             f'<h2>Prompts you can run</h2><div class="ra-grid">{cards}</div>'
             f'<div class="ra-sect"><h2>What you should know</h2>{bullets(sections["What you should know"])}'
             f'<h2>Technical section</h2>{bullets(sections["Technical section"])}'
