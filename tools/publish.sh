@@ -15,7 +15,7 @@ python3 "$R/tools/build.py" --env "$E" --out "$O" >/dev/null
 if [ "${3:-}" = "--dry-run" ]; then echo "dry run: $E build in $O for Integrationals/$REPO"; exit 0; fi
 git clone -q --depth 1 "https://github.com/Integrationals/$REPO.git" "$W"
 find "$W" -mindepth 1 -maxdepth 1 ! -name .git ! -name CNAME ! -name .nojekyll -exec rm -rf {} +
-cp "$O"/*.html "$W"/
+cp "$O"/*.html "$O"/*.svg "$W"/
 cd "$W" && git add -A
 git commit -q -m "$E: signant-poc at $(git -C "$R" rev-parse --short HEAD)" || echo "no change to publish"
 git -c push.negotiate=true push -q origin main

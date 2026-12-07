@@ -24,7 +24,7 @@ PAGES = [
     ("business.html", "The clinical trial <mark>world</mark>",
      "What a trial must prove, who takes part, and where Signant Health and the trial's data fit.",
      "The business story: clinical trials and Signant's place in them."),
-    ("platform.html", "From ImmPort to <mark>answers</mark>",
+    ("platform.html", "From source to <mark>answer</mark>",
      "The trials as published, the Clinical UDM, and the governed semantic layer every answer reads.",
      "The platform: landing, the integration layer, the marts and the semantic layer."),
     ("ask.html", "Ask <mark>Sisu</mark>",
@@ -147,12 +147,70 @@ HOME = ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.hex-embed{width:100%
         f'<h2 style="margin-top:40px">The dashboard</h2><div class="hex-embed"><iframe title="Signant trial dashboard, a Hex app" src="{HEX_APP}" loading="lazy"></iframe></div>')
 
 
+def platform():
+    """The Platform: DV Digest's "From source to agent" in form (knowledge 35 item 354): one flow, each layer with its one job,
+    today and next marked, tap to enlarge."""
+    cols = [  # (x, boxes); each box: (title, line, next?)
+        (20,  [("Peanut allergy trial", "ImmPort, published", False), ("Sjögren's syndrome trial", "ImmPort, published", False),
+               ("A third source", "such as a trial's eCOA data", True)]),
+        (205, [("Landing and staging", "what ImmPort sends, as it arrives", False), ("Storage", "keyed, with history", False)]),
+        (390, [("The Clinical UDM", "every trial integrated once, 30 tables", False)]),
+        (575, [("The mart", "20 metric and dimension tables", False), ("Semantic layer", "57 governed metrics, 26 saved questions", False)]),
+        (760, [("Sisu", "the research agent", False), ("The dashboard", "every figure from the same metrics", False),
+               ("You", "in your own words", False), ("Any BI tool", "the same metrics, through dbt", True)]),
+    ]
+    W, H, bw, bh = 945, 470, 165, 78
+    out, centers = [], []
+    for x, boxes in cols:
+        gap = (H - 40 - len(boxes) * bh) / (len(boxes) + 1)
+        cs = []
+        for i, (t, line, nxt) in enumerate(boxes):
+            y = 20 + gap * (i + 1) + bh * i
+            dash = ' stroke-dasharray="6 5"' if nxt else ""
+            fill = "#ffffff" if nxt else ("#1A1A1A" if t == "The Clinical UDM" else "#e9fdfc")
+            ink = "#ffffff" if t == "The Clinical UDM" else "#1A1A1A"
+            out.append(f'<rect x="{x}" y="{y:.0f}" width="{bw}" height="{bh}" rx="12" fill="{fill}" stroke="#0b7d93" stroke-width="1.8"{dash}/>'
+                       f'<text x="{x+bw/2}" y="{y+30:.0f}" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="700" font-size="14.5" fill="{ink}">{html.escape(t)}</text>'
+                       f'<text x="{x+bw/2}" y="{y+52:.0f}" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-size="12.5" fill="{ink}" opacity=".85">{html.escape(line)}</text>'
+                       + (f'<text x="{x+bw-10}" y="{y+16:.0f}" text-anchor="end" font-family="Roboto,sans-serif" font-weight="700" font-size="10" fill="#0b7d93" letter-spacing=".5">NEXT</text>' if nxt else ""))
+            cs.append((x, y + bh / 2))
+        centers.append(cs)
+    lines = []
+    for a_, b_ in zip(centers, centers[1:]):
+        for (xa, ya) in a_:
+            for (xb, yb) in b_:
+                lines.append(f'<path d="M{xa+bw} {ya:.0f} C{xa+bw+10} {ya:.0f} {xb-10} {yb:.0f} {xb} {yb:.0f}" fill="none" stroke="#9fd3dc" stroke-width="1.4"/>')
+    svg = (f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="From the trials as published to the answers: each layer and its one job">'
+           + "".join(lines) + "".join(out) + "</svg>")
+    layers = [
+        ("Landing and staging", "Each trial's files, as ImmPort publishes them, loaded as they arrive and typed, each row given its key and the hash that tells a reload from a change."),
+        ("Storage", "Every row kept with its history, so any answer can be traced back to the release it came from."),
+        ("The Clinical UDM", "The integration layer: a universal data model in which a subject, a site, an arm, a visit, a test and its findings mean the same thing in every trial. A new trial is mapped into it once; nothing downstream changes."),
+        ("The mart and the semantic layer", "Metric tables at the grain each question needs, and the governed metrics over them, each with its plain-language definition. The dashboard and Sisu read only these."),
+        ("Sisu and the dashboard", "Two consumers of one set of metrics: the dashboard shows them, Sisu answers questions with them, and both give the same figure for the same question."),
+    ]
+    rows = "".join(f'<div class="brand-card"><h3>{html.escape(t)}</h3><p>{html.escape(d)}</p></div>' for t, d in layers)
+    return ('<style>.pf-intro{max-width:70ch;margin:0 0 20px}.pf-fig{display:block;background:#fff;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);padding:12px;margin:0 0 6px}'
+            '.pf-hint{font-size:14px;color:var(--muted);margin:0 0 32px}.pf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}'
+            '.pf-grid h3{margin:0 0 6px;font-size:19px}.pf-grid p{margin:0;font-size:16px}.pf-test{margin:32px 0 0;max-width:70ch}</style>'
+            '<p class="pf-intro">From the trials as published to the answers you read. Each layer has one job, and each is built and tested on every release; '
+            'the dashed boxes are next.</p>'
+            f'<a class="pf-fig" href="platform-flow.svg" target="_blank" rel="noopener">{svg}</a><p class="pf-hint">Tap the picture to open it full size.</p>'
+            f'<div class="pf-grid">{rows}</div>'
+            '<p class="pf-test">Every build is tested in seven layers, from the warehouse\'s own keys and constraints, through unit tests of each '
+            'transformation, assertions and detectors on the data, and reconciliations of each figure against its source, to the semantic surface the '
+            'dashboard and Sisu read. The designs, test plans and guides behind each layer are on the <a href="documents.html">Documents</a> page.</p>',
+            svg)
+
+
 def page(env, name, title, lead, soon):
     text = html.unescape(title.replace("<mark>", "").replace("</mark>", ""))
     body = f'<div class="soon">{html.escape(soon)} Coming next.</div>'
     heading = f"<h1>{title}</h1>"
     if name == "index.html":
         body = HOME
+    if name == "platform.html":
+        body = platform()[0]
     if name == "business.html":
         body = ('<p class="lead-in">Who takes part in a clinical trial, what happens inside one, and where Signant Health and the trial\'s data fit. '
                 'Tap any box for a short definition and the universal data model concept it maps to; filled boxes open a level down, and boxes marked in this POC name the tables that hold them.</p>'
@@ -191,6 +249,7 @@ def page(env, name, title, lead, soon):
 def build(env, out):
     out.mkdir(parents=True, exist_ok=True)
     (out / "trial-map.html").write_text(trial_map())
+    (out / "platform-flow.svg").write_text(platform()[1].replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1))
     for name, title, lead, soon in PAGES:
         (out / name).write_text(page(env, name, title, lead, soon))
     return [name for name, *_ in PAGES]
