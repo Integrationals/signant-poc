@@ -24,7 +24,8 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(sorted(p.name for p in out.glob("*.html")),
                          sorted(["index.html", "business.html", "platform.html", "ask.html",
-                                 "build-log.html", "documents.html", "next-steps.html"]))
+                                 "build-log.html", "documents.html", "next-steps.html", "release-answers.html"]))
+        self.assertEqual((out / "release-answers.html").read_text().count('class="ra-card"'), 24)
         self.assertIn('data-url="https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx', (out / "ask.html").read_text())
         ask = (out / "ask.html").read_text()
         self.assertEqual(ask.count('<button type="button" class="s">'), 4)

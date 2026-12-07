@@ -32,13 +32,14 @@
   <div class="chat-head off" id="chat-head">{{HEAD_FACE}}<b>Sisu</b><span id="status"></span></div>
   <div class="code"><label for="code"><b>Access code</b></label><input id="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="the code Ray sent you"><small>The access code Ray sent you. This page remembers it until you close the tab.</small></div>
   <div class="log" id="log" aria-live="polite"><div class="msg bot"><p>Hi, I'm Sisu. Ask me about the two trials in your own words: whether the treatments worked, who stayed, and who responded. Every number I give comes from a query I run on the trials' governed metrics.</p></div></div>
-  <div class="sugg" id="sugg"><p class="sugg-label">Start with one of these, or type your own below.</p><button type="button" class="sugg-toggle" id="sugg-toggle">Suggestions ›</button>{{SUGGESTIONS}}</div>
+  <div class="sugg" id="sugg"><p class="sugg-label">Start with one of these, or type your own below. Twenty-four more, with their answers, are in the <a href="release-answers.html">Release Answers</a>.</p><button type="button" class="sugg-toggle" id="sugg-toggle">Suggestions ›</button>{{SUGGESTIONS}}</div>
   <div class="compose"><textarea id="q" maxlength="2000" placeholder="Ask about the trials" aria-label="Your question"></textarea><button type="button" class="brand-btn" id="send">Ask</button></div>
 </div>
 <script>
 (function(){
 var chat=document.getElementById('chat'),url=(new URLSearchParams(location.search).get('chat'))||chat.dataset.url||'';
 var log=document.getElementById('log'),ta=document.getElementById('q'),send=document.getElementById('send'),code=document.getElementById('code');
+try{var pq=new URLSearchParams(location.search).get('q');if(pq)document.getElementById('q').value=pq;}catch(e){}  // a prompt opened from the Release Answers
 var head=document.getElementById('chat-head'),status=document.getElementById('status'),history=[];
 try{var qc=new URLSearchParams(location.search).get('code');if(qc){sessionStorage.setItem('sisu_code',qc);window.history.replaceState(null,'',location.pathname+location.hash);}code.value=sessionStorage.getItem('sisu_code')||'';}catch(e){}
 function esc(s){return s.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
