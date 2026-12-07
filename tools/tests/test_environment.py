@@ -24,7 +24,8 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(sorted(p.name for p in out.glob("*.html")),
                          sorted(["index.html", "business.html", "platform.html", "ask.html",
-                                 "build-log.html", "documents.html", "next-steps.html", "release-answers.html"]))
+                                 "build-log.html", "documents.html", "next-steps.html", "release-answers.html", "trial-map.html"]))
+        self.assertIn("--g:#0b7d93", (out / "trial-map.html").read_text())
         self.assertEqual((out / "release-answers.html").read_text().count('class="ra-card"'), 24)
         self.assertIn('data-url="https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx', (out / "ask.html").read_text())
         ask = (out / "ask.html").read_text()
@@ -33,6 +34,8 @@ class EnvironmentTests(unittest.TestCase):
         self.assertNotIn('id="ss-', ask)
         self.assertNotIn("{{", ask)
         for p in out.glob("*.html"):
+            if p.name == "trial-map.html":
+                continue
             text = p.read_text()
             self.assertIn("This is not Signant Health's site", text, p.name)
             self.assertIn("Ray Serrano, Integrationals", text, p.name)

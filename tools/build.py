@@ -21,8 +21,8 @@ PAGES = [
     ("index.html", "The path from trial data to <mark>answers</mark>",
      "Two public clinical trials, integrated once into a universal model, answered by a dashboard and by Sisu.",
      "The dashboard, the Hex app, is embedded here."),
-    ("business.html", "Clinical trials and <mark>Signant</mark>",
-     "What a trial must prove, and where the data that proves it comes from.",
+    ("business.html", "The clinical trial <mark>world</mark>",
+     "What a trial must prove, who takes part, and where Signant Health and the trial's data fit.",
      "The business story: clinical trials and Signant's place in them."),
     ("platform.html", "From ImmPort to <mark>answers</mark>",
      "The trials as published, the Clinical UDM, and the governed semantic layer every answer reads.",
@@ -115,10 +115,32 @@ def release_answers():
             f'<h2>Verification</h2>{bullets(sections["Verification"])}</div>')
 
 
+def trial_map():
+    """The Clinical Trial Map (the interview prep's knowledge, item 871) in Signant's look: its own colours and fonts swapped
+    for the branding kit's, forced light, its title band left to the page that frames it."""
+    t = (SOURCES / "k122ki871.md").read_text()
+    t = t[t.index("<!DOCTYPE"):]
+    t = re.sub(r":root\{color-scheme:light dark;[^}]*\}",
+               ":root{color-scheme:light;--bg:#ffffff;--ink:#1A1A1A;--mute:#5f6368;--g:#0b7d93;--mist:#e9fdfc;--line:#d7e6e6;--card:#ffffff}", t, count=1)
+    t = t.replace('family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600', 'family=Figtree:wght@700&family=Source+Sans+3:wght@400;600')
+    t = t.replace('"Space Grotesk"', 'Figtree').replace("Inter,", '"Source Sans 3",')
+    t = re.sub(r'<header class="band">.*?</header>', '', t, count=1, flags=re.S)
+    t = t.replace("Green-edged", "Teal-edged")
+    if "--g:#0b7d93" not in t:
+        sys.exit("build.py: the map's colours were not found")
+    return t
+
+
 def page(env, name, title, lead, soon):
     text = html.unescape(title.replace("<mark>", "").replace("</mark>", ""))
     body = f'<div class="soon">{html.escape(soon)} Coming next.</div>'
     heading = f"<h1>{title}</h1>"
+    if name == "business.html":
+        body = ('<p class="lead-in">Who takes part in a clinical trial, what happens inside one, and where Signant Health and the trial\'s data fit. '
+                'Tap any box for a short definition and the universal data model concept it maps to; teal-edged boxes open a level down.</p>'
+                '<iframe class="trial-map" src="trial-map.html" title="The clinical trial world, one level at a time" loading="lazy"></iframe>'
+                '<style>.lead-in{max-width:70ch;margin:0 0 20px}.trial-map{width:100%;height:860px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow)}'
+                '@media(max-width:760px){.trial-map{height:1400px}}</style>')
     if name == "release-answers.html":
         body = release_answers()
     if name == "ask.html":
@@ -150,6 +172,7 @@ def page(env, name, title, lead, soon):
 
 def build(env, out):
     out.mkdir(parents=True, exist_ok=True)
+    (out / "trial-map.html").write_text(trial_map())
     for name, title, lead, soon in PAGES:
         (out / name).write_text(page(env, name, title, lead, soon))
     return [name for name, *_ in PAGES]
