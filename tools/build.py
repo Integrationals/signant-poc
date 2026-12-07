@@ -463,7 +463,11 @@ def model_page():
             f'<div class="subs">{cards}</div>'
             '<div class="model-bar"><h2>The integration layer</h2><a class="brand-btn" href="model/integration/index.htm" target="_blank" rel="noopener">Open full screen</a></div>'
             '<p class="lead-in">Pick a submodel or a table in the list on the left; each table shows its columns, keys and descriptions.</p>'
-            '<div class="model-wide" id="integration-model" style="scroll-margin-top:110px"><iframe class="model-frame" src="model/integration/index.htm" title="The integration layer, ER/Studio report" loading="lazy"></iframe></div>')
+            '<div class="model-wide" id="integration-model" style="scroll-margin-top:110px"><iframe class="model-frame" src="model/integration/index.htm" title="The integration layer, ER/Studio report" loading="lazy"></iframe></div>'
+            '<div class="model-bar"><h2>The marts</h2><a class="brand-btn" href="model/mart/index.htm" target="_blank" rel="noopener">Open full screen</a></div>'
+            '<p class="lead-in">Read from the integration layer and never writing to it: five metric tables, each with its own submodel, and the fifteen dimensions they share. '
+            'The 57 metrics of the Semantic Layer are defined on these tables.</p>'
+            '<div class="model-wide" id="mart-model" style="scroll-margin-top:110px"><iframe class="model-frame" src="model/mart/index.htm" title="The marts, ER/Studio report" loading="lazy"></iframe></div>')
 
 
 def next_steps():
