@@ -7,7 +7,7 @@ from tools/environments.json. This is the frame: one page per menu item, each to
 
     python3 tools/build.py --env dev --out DIR    build dev's pages into DIR, outside the repository
 """
-import html, json, pathlib, sys
+import html, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENVIRONMENTS = json.loads((ROOT / "tools" / "environments.json").read_text())
@@ -28,7 +28,7 @@ PAGES = [
      "The trials as published, the Clinical UDM, and the governed semantic layer every answer reads.",
      "The platform: landing, the integration layer, the marts and the semantic layer."),
     ("ask.html", "Ask <mark>Sisu</mark>",
-     "A research scientist who answers from the trials' governed metrics, and only from them.",
+     "Sisu answers questions about the two trials in your own words. Every number comes from a query on the trials' governed metrics, the same ones the dashboard reads.",
      "Sisu's conversation."),
     ("build-log.html", "How it was <mark>built</mark>",
      "The work, in the order it was done.",
@@ -50,12 +50,33 @@ def environment(argv):
     return name, pathlib.Path(out)
 
 
+# Sisu's four suggested questions, as her persona carries them (clinical-udm agent/personas/sisu.py, WE-2357 design D-4).
+SUGGESTIONS = ["Did the peanut patch work?", "Why did subjects leave the trials?",
+               "How do the two trials compare?", "Which sites kept their subjects?"]
+
+
+def sisu_face(size, prefix):
+    """Sisu's face (the interview prep, knowledge 122 item 870), its gradient ids renamed per use so two faces share a page."""
+    svg = (ROOT / "tools" / "sisu_face.svg").read_text().strip()
+    svg = re.sub(r'(id="|url\(#)ss-', lambda m: m.group(1) + prefix + "-", svg)
+    return svg.replace('width="84" height="84"', f'width="{size}" height="{size}"', 1)
+
+
+def ask_body(env):
+    """Ask Sisu: DataBP's Ask page in form (databp-demo ask.html at 1b8c951), calling its environment's Sisu (design D-10)."""
+    body = (ROOT / "tools" / "ask.html").read_text()
+    body = body.replace('data-url="" data-env=""', f'data-url="{html.escape(ENVIRONMENTS[env]["sisu"])}" data-env="{env}"', 1)
+    body = body.replace("{{HEAD_FACE}}", sisu_face(34, "sh"))
+    return body.replace("{{SUGGESTIONS}}", "".join(f'<button type="button" class="s">{html.escape(q)}</button>' for q in SUGGESTIONS))
+
+
 def page(env, name, title, lead, soon):
     text = html.unescape(title.replace("<mark>", "").replace("</mark>", ""))
     body = f'<div class="soon">{html.escape(soon)} Coming next.</div>'
+    heading = f"<h1>{title}</h1>"
     if name == "ask.html":
-        body = (f'<div class="chat" id="chat" data-url="{html.escape(ENVIRONMENTS[env]["sisu"])}" data-env="{env}">'
-                + body + '</div>')
+        body = ask_body(env)
+        heading = f'<div class="band-title">{sisu_face(84, "sb").replace('class="sisu"', 'class="sisu band-face"', 1)}<h1>{title}</h1></div>'
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -65,11 +86,12 @@ def page(env, name, title, lead, soon):
 {FONTS}
 <style>
 {(ROOT / "tools" / "brand.css").read_text().strip()}
+{(ROOT / "tools" / "sisu_face.css").read_text().strip()}
 </style>
 </head>
 <body>
 {(ROOT / "tools" / "header.html").read_text().strip()}
-<section class="page-band"><div class="in"><h1>{title}</h1><p class="lead">{html.escape(lead)}</p></div></section>
+<section class="page-band"><div class="in">{heading}<p class="lead">{html.escape(lead)}</p></div></section>
 <main class="sect"><div class="in">
 {body}
 </div></main>

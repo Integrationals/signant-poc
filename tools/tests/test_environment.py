@@ -26,6 +26,11 @@ class EnvironmentTests(unittest.TestCase):
                          sorted(["index.html", "business.html", "platform.html", "ask.html",
                                  "build-log.html", "documents.html", "next-steps.html"]))
         self.assertIn('data-url="https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx', (out / "ask.html").read_text())
+        ask = (out / "ask.html").read_text()
+        self.assertEqual(ask.count('<button type="button" class="s">'), 4)
+        self.assertEqual(ask.count('<svg class="sisu'), 2)
+        self.assertNotIn('id="ss-', ask)
+        self.assertNotIn("{{", ask)
         for p in out.glob("*.html"):
             text = p.read_text()
             self.assertIn("This is not Signant Health's site", text, p.name)

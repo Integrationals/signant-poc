@@ -1,0 +1,121 @@
+<style>
+.chat{background:#fff;border:1px solid var(--mint);border-radius:10px;overflow:hidden;box-shadow:var(--shadow)}
+.chat-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--ink);color:#fff}
+.chat-head.off{opacity:.7}.chat-head #status{font-size:14px;color:var(--mint);margin-left:auto}
+.code{padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}
+.code input{width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:8px;margin:6px 0 2px;font:inherit}
+.code small{color:var(--muted)}
+.log{padding:14px;max-height:560px;overflow-y:auto}
+.msg{margin:0 0 12px;padding:10px 14px;border-radius:10px;line-height:1.55}
+.msg.user{background:var(--mint-soft);margin-left:15%}.msg.bot{background:var(--gray);margin-right:6%}
+.msg.err{background:#fff4d6}.msg p{margin:0 0 8px}
+.ctable{overflow-x:auto}.ctable table{border-collapse:collapse;font-size:15px;margin:6px 0 10px}.ctable td,.ctable th{border:1px solid var(--line);padding:4px 8px;text-align:left}
+.typing{margin:0 0 12px;color:var(--muted);font-size:15px}.wait-row{display:flex;align-items:center;gap:8px}
+.sugg{padding:0 14px 10px}.sugg .sugg-label{color:var(--ink);font-weight:600;font-size:15px;margin:0 0 6px}
+.sugg button.s{position:relative;overflow:hidden;display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--cyan);border-radius:10px;background:var(--mint-soft);cursor:pointer;font:inherit;color:var(--ink)}
+.sugg button.s:hover{background:var(--mint)}
+.sugg button.s::after{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.9) 50%,transparent 70%);pointer-events:none}
+.sugg.shine button.s::after{animation:sugg-shine 1.1s ease-out forwards}
+.sugg.shine button.s:nth-of-type(3)::after{animation-delay:.2s}.sugg.shine button.s:nth-of-type(4)::after{animation-delay:.4s}.sugg.shine button.s:nth-of-type(5)::after{animation-delay:.6s}
+@keyframes sugg-shine{to{transform:translateX(120%)}}
+.sugg-toggle{display:none}.sugg.folded button.s,.sugg.folded .sugg-label{display:none}
+.sugg.folded .sugg-toggle{display:inline-block;border:1px solid var(--line);border-left:4px solid var(--cyan);background:var(--mint-soft);color:var(--ink);font-weight:600;font-size:15px;border-radius:50px;padding:6px 14px;cursor:pointer}
+.sugg.folded.open button.s{display:block}
+@media (prefers-reduced-motion:reduce){.sugg.shine button.s::after{animation:none}}
+.compose{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.compose textarea{flex:1;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.compose .brand-btn{border:0;cursor:pointer}.compose .brand-btn:disabled{opacity:.5;cursor:default}
+.band-title{display:flex;align-items:center;gap:20px;margin:0 0 14px}.band-title h1{margin:0}
+.band-face{flex:none;border-radius:50%;box-shadow:0 0 0 3px var(--black)}
+</style>
+<div class="chat" id="chat" data-url="" data-env="">
+  <div class="chat-head off" id="chat-head">{{HEAD_FACE}}<b>Sisu</b><span id="status"></span></div>
+  <div class="code"><label for="code"><b>Access code</b></label><input id="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="the code Ray sent you"><small>The access code Ray sent you. This page remembers it until you close the tab.</small></div>
+  <div class="log" id="log" aria-live="polite"><div class="msg bot"><p>Hi, I'm Sisu. Ask me about the two trials in your own words: whether the treatments worked, who stayed, and who responded. Every number I give comes from a query I run on the trials' governed metrics.</p></div></div>
+  <div class="sugg" id="sugg"><p class="sugg-label">Start with one of these, or type your own below.</p><button type="button" class="sugg-toggle" id="sugg-toggle">Suggestions ›</button>{{SUGGESTIONS}}</div>
+  <div class="compose"><textarea id="q" maxlength="2000" placeholder="Ask about the trials" aria-label="Your question"></textarea><button type="button" class="brand-btn" id="send">Ask</button></div>
+</div>
+<script>
+(function(){
+var chat=document.getElementById('chat'),url=(new URLSearchParams(location.search).get('chat'))||chat.dataset.url||'';
+var log=document.getElementById('log'),ta=document.getElementById('q'),send=document.getElementById('send'),code=document.getElementById('code');
+var head=document.getElementById('chat-head'),status=document.getElementById('status'),history=[];
+try{var qc=new URLSearchParams(location.search).get('code');if(qc){sessionStorage.setItem('sisu_code',qc);window.history.replaceState(null,'',location.pathname+location.hash);}code.value=sessionStorage.getItem('sisu_code')||'';}catch(e){}
+function esc(s){return s.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+function inl(s){return s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');}
+function md(t){var lines=esc(t).split('\n'),out=[],list=null,i=0;
+ function close(){if(list){out.push('</'+list+'>');list=null;}}
+ while(i<lines.length){var l=lines[i];
+  if(/^\s*\|.*\|\s*$/.test(l)){close();var rows=[];
+   while(i<lines.length&&(/^\s*\|.*\|\s*$/.test(lines[i])||!lines[i].trim())){if(lines[i].trim())rows.push(lines[i]);i++;}
+   var cells=function(r){return r.trim().replace(/^\||\|$/g,'').split('|').map(function(c){return inl(c.trim());});};
+   var body=rows.filter(function(r){return !/^\s*\|[\s:|-]+\|\s*$/.test(r);});
+   var h=cells(body[0]),bd=body.slice(1).map(cells);
+   out.push('<div class="ctable"><table><thead><tr>'+h.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead><tbody>'+bd.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>');
+   continue;}
+  var m=l.match(/^\s*(?:[-*]|\d+[.)])\s+(.*)/);
+  if(m){var kind=/^\s*\d/.test(l)?'ol':'ul';if(list!==kind){close();list=kind;out.push('<'+kind+'>');}out.push('<li>'+inl(m[1])+'</li>');}
+  else{close();if(l.trim())out.push('<p>'+inl(l.replace(/^#+\s*/,''))+'</p>');}
+  i++;}
+ close();return out.join('');}
+function add(cls,html){var d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
+function setOn(on){head.classList.toggle('off',!on);status.textContent=on?'Ready':'Sisu joins this page shortly';send.disabled=!on;ta.disabled=!on;}
+setOn(!!url);
+if(url){fetch(url,{method:'GET'}).catch(function(){});}  // wake Sisu before the first question
+var REFUSE={access_code:'That access code was not accepted. Check it and try again.',daily_cap:'Today\'s limit of questions has been reached. Please try again tomorrow.',too_long:'That question is too long. Please shorten it.',upstream:'Sisu could not reach the data just now. Please try again.',unverified_answer:'Sisu could not back that answer with a query. Please ask again, perhaps more specifically.'};
+async function stream(r,t){
+ var reader=r.body.getReader(),decoder=new TextDecoder(),buffer='',reply='',done=null,failure=null,bot=null;
+ function consume(text){
+  buffer+=text;var parts=buffer.split(/\r?\n\r?\n/);buffer=parts.pop();
+  parts.forEach(function(block){
+   var kind='message',data=[];
+   block.split(/\r?\n/).forEach(function(line){if(line.indexOf('event:')===0)kind=line.slice(6).trim();else if(line.indexOf('data:')===0)data.push(line.slice(5).trim());});
+   if(!data.length)return;var b=JSON.parse(data.join('\n'));
+   if(kind==='delta'){reply+=b.text||'';if(!bot){t.remove();bot=add('bot','');}bot.innerHTML=md(reply);log.scrollTop=log.scrollHeight;}
+   else if(kind==='done')done=b;else if(kind==='error')failure=b.error||'upstream';
+  });
+ }
+ try{while(true){var next=await reader.read();if(next.done)break;consume(decoder.decode(next.value,{stream:true}));}consume(decoder.decode()+'\n\n');}
+ catch(e){if(bot)bot.remove();throw e;}
+ if(failure)throw new Error(failure);if(!done)throw new Error('upstream');
+ t.remove();history.push({role:'assistant',content:done.reply});
+ if(bot)bot.innerHTML=md(done.reply);else add('bot',md(done.reply));log.scrollTop=log.scrollHeight;
+}
+async function ask(text){
+ if(!url||!text.trim())return;
+ var c=code.value.trim();if(!c){add('err','Enter the access code Ray sent you first.');code.focus();return;}
+ stopShine();try{sessionStorage.setItem('sisu_code',c);}catch(e){}
+ sg.classList.add('folded');
+ var isFirst=history.length===0,ho=document.querySelector('.chat-head svg'),FACE=ho?ho.outerHTML.replace('class="sisu"','class="sisu bob"'):'';
+ history.push({role:'user',content:text});add('user',esc(text));ta.value='';
+ var t=document.createElement('div');t.className='typing';t.innerHTML='<span class="wait-row">'+FACE+'<span class="shim"></span></span><span class="shim-sub"></span>';log.appendChild(t);log.scrollTop=log.scrollHeight;
+ var steps=(isFirst?[['Waking Sisu…','The first answer takes a little longer while Sisu starts.']]:[]).concat([['Sisu is reading the trials’ metrics…',''],['Sisu is running the query…',''],['Sisu is checking the figures…',''],['Sisu is writing the answer…','']]),si=0;
+ function step(){if(!t.isConnected){clearInterval(iv);return;}t.querySelector('.shim').textContent=steps[si][0];t.lastChild.textContent=steps[si][1];si=Math.min(si+1,steps.length-1);}
+ var iv=setInterval(step,2200);step();
+ send.disabled=true;
+ for(var attempt=0;attempt<3;attempt++){
+  try{var r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream'},body:JSON.stringify({access_code:c,messages:history})});
+   var ct=r.headers.get('content-type')||'';
+   if(r.ok&&ct.indexOf('text/event-stream')!==-1){await stream(r,t);break;}
+   var b=await r.json().catch(function(){return{error:'upstream'};});
+   if(r.status===429&&b.error!=='daily_cap'&&attempt<2){await new Promise(function(z){setTimeout(z,800*(attempt+1));});continue;}
+   t.remove();
+   if(!r.ok||b.error){history.pop();add('err',REFUSE[b.error]||REFUSE.upstream);}
+   else{history.push({role:'assistant',content:b.reply});add('bot',md(b.reply));}
+   break;
+  }catch(e){if(attempt<2){await new Promise(function(z){setTimeout(z,800*(attempt+1));});continue;}if(t.isConnected)t.remove();history.pop();add('err',REFUSE[e.message]||REFUSE.upstream);}
+ }
+ send.disabled=!url;ta.focus();
+}
+send.addEventListener('click',function(){ask(ta.value);});
+ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask(ta.value);}});
+var sg=document.getElementById('sugg'),shineTimer=null,shineDone=false;
+function sweep(){if(shineDone)return;sg.classList.remove('shine');void sg.offsetWidth;sg.classList.add('shine');}
+function stopShine(){shineDone=true;if(shineTimer)clearInterval(shineTimer);sg.classList.remove('shine');}
+if('IntersectionObserver' in window){new IntersectionObserver(function(es,ob){es.forEach(function(e){if(e.isIntersecting&&!shineTimer&&!shineDone){sweep();shineTimer=setInterval(sweep,5000);ob.disconnect();}});},{threshold:0.5}).observe(sg);}else{sweep();shineTimer=setInterval(sweep,5000);}
+document.querySelectorAll('.sugg button.s').forEach(function(bt){bt.addEventListener('click',function(){sg.classList.remove('open');if(url)ask(bt.textContent);else ta.value=bt.textContent;});});
+document.getElementById('sugg-toggle').addEventListener('click',function(){sg.classList.toggle('open');});
+/* Sisu smiles for a moment at each answer */
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.classList&&n.classList.contains('bot')){document.querySelectorAll('svg.sisu').forEach(function(f){f.classList.add('smile');setTimeout(function(){f.classList.remove('smile');},2600);});}});});}).observe(log,{childList:true});
+})();
+</script>
