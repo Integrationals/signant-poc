@@ -98,7 +98,7 @@ def release_answers():
     assert len(prompts) == 24, len(prompts)
     def figures(s):
         # Each number in an expected answer stands out, so the eye finds the figures first.
-        return re.sub(r"(\d[\d,]*(?:\.\d+)?(?:%| of \d[\d,]*)?)", r"<b>\1</b>", html.escape(s))
+        return re.sub(r"(?<![&#\w])(\d(?:[\d,]*\d)?(?:\.\d+)?%?(?: of \d(?:[\d,]*\d)?)?)", r"<b>\1</b>", html.escape(s, quote=False))
     cards = "".join(
         f'<div class="ra-card reveal"><div class="ra-top"><span class="ra-n">{n}</span><p class="ra-q">{html.escape(q)}</p></div>'
         f'<div class="ra-body"><p class="ra-h">{html.escape(heads.get(n, ""))}</p>'
