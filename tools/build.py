@@ -100,7 +100,7 @@ def release_answers():
         f'<div class="ra-card"><p class="ra-q"><span class="ra-n">{n}</span>{html.escape(q)}</p>'
         f'<p class="ra-h">{html.escape(heads.get(n, ""))}</p>'
         f'<p class="ra-a"><b>{html.escape(lbl)}</b> {html.escape(a)}</p>'
-        f'<a class="ra-ask" href="ask.html?q={html.escape(re.sub(" ", "%20", q))}">Ask Sisu ›</a></div>' for n, q, lbl, a in prompts)
+        f'<a class="arrow-link ra-ask" href="ask.html?q={html.escape(re.sub(" ", "%20", q))}">Ask Sisu</a></div>' for n, q, lbl, a in prompts)
     def bullets(block):
         out, items = [], [l[2:] for l in block.split("\n") if l.startswith("- ")]
         paras = [l for l in block.split("\n\n") if l and not l.startswith("- ")]
@@ -110,11 +110,11 @@ def release_answers():
            ".ra-q{font-family:Figtree,sans-serif;font-weight:700;color:var(--ink);margin:0 0 8px;font-size:18px;line-height:1.35}"
            ".ra-n{display:inline-block;min-width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;background:var(--mint);margin-right:8px;font-size:14px}"
            ".ra-h{margin:0 0 8px;font-size:17px;font-weight:600;color:var(--ink)}.ra-a{margin:0 0 12px;font-size:15.5px;line-height:1.55;flex:1;color:var(--muted)}.ra-a b{font-weight:600;color:var(--muted)}"
-           ".ra-ask{align-self:flex-start;font-family:Roboto,sans-serif;font-weight:700;font-size:13px;letter-spacing:.4px;text-transform:uppercase;"
-           "background:var(--black);color:var(--mint);text-decoration:none;border-radius:50px;padding:8px 16px}"
+           ".ra-ask{align-self:flex-start}.ra-card{transition:transform .2s,box-shadow .2s}.ra-card:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(154,161,177,.32)}"
            ".ra-sect h2{margin-top:40px}</style>")
     return (css + f'<div class="ra-intro"><p>{inline(sections["For Signant Health"])}</p>' + "".join(f"<p>{inline(x)}</p>" for x in terms.split("\n\n") if x.strip()) + '</div>'
-            f'<h2>Prompts you can run</h2><div class="ra-grid">{cards}</div>'
+            + warm("Every expected answer was read from <mark>QA</mark>, the same copy of the data the dashboard and Sisu read.")
+            + f'<h2>Prompts you can run</h2><div class="ra-grid">{cards}</div>'
             f'<div class="ra-sect"><h2>What you should know</h2>{bullets(sections["What you should know"])}'
             f'<h2>Technical section</h2>{bullets(sections["Technical section"])}'
             f'<h2>Verification</h2>{bullets(sections["Verification"])}</div>')
@@ -181,7 +181,10 @@ def platform():
             + digest_diagram(views) +
             '<p class="pf-test">Every build is tested in seven layers: the database\'s own keys and rules; tests of each step of the code; checks that the data obeys the '
             'trials\' own logic; watches for unexpected change; each figure reconciled against its source; and last, the metrics as the '
-            'dashboard and Sisu read them. The designs, test plans and guides behind each step are on the <a href="documents.html">Documents</a> page.</p>')
+            'dashboard and Sisu read them.</p>'
+            + warm("Every figure is defined <mark>once</mark>, as a metric, and read the same way by the dashboard and by Sisu.",
+                   "The designs, test plans and guides behind each step are on the Documents page.")
+            + '<a class="arrow-link" href="documents.html">See the documents</a>')
 
 
 DOCS = [  # (knowledge, effort, item, kind, gist), by effort in delivery order (site design D-7)
@@ -304,11 +307,13 @@ def documents():
     for effort, docs in groups.items():
         out.append(f'<h2>{html.escape(effort)}</h2><div class="docgrid">')
         for item, kind, gist in docs:
-            out.append(f'<a class="brand-card doccard" href="{doc_slug(item)}"><span class="kind">{html.escape(kind)}</span><p>{html.escape(gist)}</p></a>')
+            out.append(f'<a class="brand-card doccard reveal" href="{doc_slug(item)}">{icon(KIND_ICON.get(kind, "pencil"))}<span class="kind">{html.escape(kind)}</span>'
+                       f'<p>{html.escape(gist)}</p><span class="arrow-link">Read</span></a>')
         out.append("</div>")
     css = ('<style>.lead-in{max-width:70ch}.docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin:16px 0 8px}'
            '.doccard .kind{font-weight:700;color:var(--ink);font-family:Figtree,sans-serif}.doccard p{margin:6px 0 0;font-size:15px;line-height:1.55}'
-           '.doccard:hover{box-shadow:0 10px 30px rgba(0,0,0,.12)}</style>')
+           '.doccard{display:flex;flex-direction:column}.doccard p{flex:1}.doccard .arrow-link{margin-top:14px}</style>')
+    out.insert(1, warm("Claude did the engineering. Ray Serrano made every <mark>decision</mark>.", "Each decision is quoted with its reason in the documents themselves."))
     return css + "\n".join(out)
 
 
@@ -348,10 +353,12 @@ def build_log():
             ["4", "Accuracy", "Every metric computed two ways, through the Semantic Layer and from the integration tables directly, with no difference"],
             ["5", "Answers", 'The 24 questions of the <a href="release-answers.html">Release Answers</a>, each asked of Sisu before release'],
         ]),
+        warm("Every metric was computed <mark>two ways</mark>, and the two agree row for row.",
+             "Once by the Semantic Layer's own SQL, once from its business definition over the integration tables."),
         "<h2>1. The build, in order</h2>",
         f'<ol class="bl-steps">{timeline}</ol>',
         "<p>Each step above is a piece of work with its own documents: a design, a test plan, an implementation guide, a code review and a QA certification. "
-        'All of them are on the <a href="documents.html">Documents</a> page.</p>',
+        'All of them are on the Documents page.</p><a class="arrow-link" href="documents.html">See the documents</a>',
         "<h2>2. The platform, layer by layer</h2>",
         table(["Layer", "What we built", "How we know it works"], [
             ["Landing", "The trials' files in Snowflake, one table per file, nothing changed", "Each table's row count equals its file's"],
@@ -386,7 +393,7 @@ def build_log():
 
 
 def hero():
-    """The home page's hero, after DataBP's: the promise, one real subject's case, and the path every figure takes.
+    """The home page's hero, in Signant's own moves (uppercase headline on a mint block, translucent cyan circles, pill buttons, the warm dark block), after DataBP's structure: the promise, one real subject's case, and the path every figure takes.
     The case is SUB204640 of the peanut patch trial, read on QA 2026-12-07 (subject_trial_metric) and in the outcomes design's instance model."""
     flow = [("ImmPort", "Two public trials, as published"), ("Snowflake", "249 tables landed, reconciled"),
             ("Universal model", "30 tables: one meaning for a subject, a visit, a test"), ("Marts", "20 tables, designed from 24 questions"),
@@ -394,19 +401,21 @@ def hero():
     steps = "".join(f'<li style="--i:{i}"><div class="dot">{i + 1}</div><strong>{a}</strong><span>{b}</span></li>' for i, (a, b) in enumerate(flow))
     face = sisu_face(30, "hb").replace('class="sisu"', 'class="sisu hero-face"', 1)
     css = """<style>
-.hero{background:#000;color:#e8f7f6;padding:64px 24px 56px;background-image:radial-gradient(rgba(182,249,246,.10) 1px,transparent 1px);background-size:22px 22px;overflow:hidden}
-.hero .in{max-width:1140px;margin:0 auto}
-.hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:center}
-.hero .label{display:inline-block;font-family:Roboto,sans-serif;font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:#000;background:var(--mint);border-radius:50px;padding:5px 14px;margin:0 0 18px}
-.hero h1{color:#fff;font-size:clamp(32px,4.4vw,54px);line-height:1.08;margin:0 0 16px;max-width:18ch}
-.hero h1 mark{background:var(--mint);color:#000;padding:0 8px}
-.hero .sub{font-size:clamp(18px,2vw,22px);margin:0 0 26px;max-width:46ch;color:#cfe9e7}
-.hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
-.hero .brand-btn{background:var(--mint);color:#000 !important;display:inline-flex;align-items:center;gap:8px}
-.hero .brand-btn.ghost{background:transparent;color:var(--mint) !important;border:2px solid var(--mint);padding:10px 22px}
+.hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#fff 0%,var(--mint-soft) 100%);padding:64px 24px 60px}
+.hero .in{max-width:1140px;margin:0 auto;position:relative;z-index:1}
+.hero .circles i:nth-child(1){width:520px;height:520px;right:-120px;top:-160px;background:rgba(35,184,214,.18);animation:drift 14s ease-in-out infinite alternate}
+.hero .circles i:nth-child(2){width:300px;height:300px;right:300px;top:250px;background:rgba(182,249,246,.9);animation:drift 18s ease-in-out infinite alternate-reverse}
+.hero .circles i:nth-child(3){width:150px;height:150px;right:40px;bottom:-40px;background:rgba(68,182,230,.22);animation:drift 11s ease-in-out infinite alternate}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;align-items:center}
+.hero .label{font-family:Roboto,sans-serif;font-weight:700;font-size:13.5px;letter-spacing:.405px;text-transform:uppercase;color:#0b7d93;margin:0 0 16px}
+.hero h1{text-transform:uppercase;color:var(--ink);font-size:clamp(34px,4.8vw,60px);line-height:1.04;margin:0 0 18px;letter-spacing:.3px;max-width:15ch}
+.hero h1 mark{background:var(--mint);color:var(--ink);padding:0 8px}
+.hero .sub{font-size:clamp(18px,2vw,21px);margin:0 0 28px;max-width:44ch;color:var(--text)}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.hero .brand-btn{display:inline-flex;align-items:center;gap:8px}
 .hero-face{margin:-6px 0}
-.case{background:#fff;color:var(--text);border-radius:14px;padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.5);border-top:6px solid var(--mint);animation:rise .8s ease-out both}
-.case .tag{font-family:Roboto,sans-serif;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin:0}
+.case{background:#fff;color:var(--text);border-radius:10px;padding:22px 24px;box-shadow:var(--shadow);border:1px solid var(--mint);animation:rise .8s ease-out both}
+.case .tag{font-family:Roboto,sans-serif;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#0b7d93;margin:0}
 .case h3{margin:4px 0 14px;font-size:21px}
 .case table{width:100%;border-collapse:collapse;font-size:15.5px}
 .case th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.4px;padding:0 0 6px}
@@ -416,26 +425,35 @@ def hero():
 .verdicts span{background:#000;color:var(--mint);font-family:Roboto,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.4px;text-transform:uppercase;border-radius:50px;padding:6px 12px;opacity:0;animation:pop .45s ease-out forwards}
 .verdicts span:nth-child(1){animation-delay:1.1s}.verdicts span:nth-child(2){animation-delay:1.5s}.verdicts span:nth-child(3){animation-delay:1.9s}
 .case .rule{font-size:13.5px;color:var(--muted);margin:6px 0 0;line-height:1.5}
-.flow{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:52px 0 0;padding:0;position:relative}
+.path{background:var(--warm);color:#e9e2d8;padding:44px 24px 48px;position:relative;overflow:hidden}
+.path:after{content:"";position:absolute;width:340px;height:340px;border-radius:50%;left:-120px;bottom:-200px;background:rgba(182,249,246,.12)}
+.path .in{max-width:1140px;margin:0 auto;position:relative;z-index:1}
+.path h2{color:#fff;text-transform:uppercase;font-size:clamp(22px,2.6vw,30px);margin:0 0 6px}
+.path h2 mark{background:var(--mint);color:#000;padding:0 6px}
+.path .note{margin:0;color:#d8d0c4;font-size:16px}
+.flow{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:34px 0 0;padding:0;position:relative}
 .flow:before,.flow:after{content:"";position:absolute;top:21px;left:8%;height:3px;border-radius:3px}
-.flow:before{width:84%;background:rgba(182,249,246,.18)}
-.flow:after{width:0;background:var(--mint);animation:run 2.6s .4s ease-in-out forwards}
-.flow li{position:relative;z-index:1;text-align:center;font-size:14px;line-height:1.4;color:#b9d6d4}
-.flow .dot{width:44px;height:44px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-family:Figtree,sans-serif;font-weight:700;border:3px solid rgba(182,249,246,.35);background:#000;color:var(--mint);animation:lit .4s ease-out forwards;animation-delay:calc(.4s + var(--i) * .45s)}
+.flow:before{width:84%;background:rgba(182,249,246,.22)}
+.flow:after{width:0;background:var(--mint)}
+.path.in-view .flow:after{animation:run 2.6s .2s ease-in-out forwards}
+.flow li{position:relative;z-index:1;text-align:center;font-size:14px;line-height:1.4;color:#d8d0c4}
+.flow .dot{width:44px;height:44px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-family:Figtree,sans-serif;font-weight:700;border:3px solid rgba(182,249,246,.4);background:var(--warm);color:var(--mint)}
+.path.in-view .flow .dot{animation:lit .4s ease-out forwards;animation-delay:calc(.2s + var(--i) * .45s)}
 .flow strong{display:block;color:#fff;font-family:Figtree,sans-serif;font-size:16px;margin-bottom:2px}
 @keyframes run{to{width:84%}}
 @keyframes lit{to{border-color:var(--mint);background:var(--mint);color:#000}}
 @keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes drift{to{transform:translate(-26px,18px)}}
 @media (max-width:900px){.hero-grid{grid-template-columns:1fr}.flow{grid-template-columns:repeat(3,1fr);row-gap:24px}.flow:before,.flow:after{display:none}}
-@media (prefers-reduced-motion:reduce){.flow:after{animation:none;width:84%}.flow .dot{animation:none;border-color:var(--mint);background:var(--mint);color:#000}.verdicts span{animation:none;opacity:1}.case{animation:none}}
+@media (prefers-reduced-motion:reduce){.hero .circles i{animation:none}.path .flow:after{animation:none;width:84%}.path .flow .dot{animation:none;border-color:var(--mint);background:var(--mint);color:#000}.verdicts span{animation:none;opacity:1}.case{animation:none}}
 </style>"""
-    return (css + '<section class="hero"><div class="in"><div class="hero-grid"><div>'
+    return (css + '<section class="hero"><div class="circles" aria-hidden="true"><i></i><i></i><i></i></div><div class="in"><div class="hero-grid"><div>'
             '<p class="label">Clinical trial evidence · a proof of concept</p>'
             '<h1>Every trial answer, <mark>traced</mark> to its data</h1>'
             '<p class="sub">Two public clinical trials in one universal model, and 57 metrics defined once. '
             'A dashboard and a research agent that always agree, because they read the same definitions.</p>'
-            f'<div class="ctas"><a class="brand-btn" href="#dashboard">See the dashboard</a><a class="brand-btn ghost" href="ask.html">{face}Ask Sisu</a></div></div>'
+            f'<div class="ctas"><a class="brand-btn" href="#dashboard">See the dashboard</a><a class="brand-btn mint" href="ask.html">{face}Ask Sisu</a></div></div>'
             '<aside class="case" aria-label="One subject in the peanut patch trial">'
             '<p class="tag">One subject, read from the data</p><h3>Peanut patch trial, subject SUB204640</h3>'
             '<table><thead><tr><th></th><th>At the start</th><th>After one year</th><th></th></tr></thead><tbody>'
@@ -445,6 +463,9 @@ def hero():
             '<div class="verdicts"><span>Succeeded tenfold</span><span>Body responded</span><span>Benefited</span></div>'
             '<p class="rule">The trial counts a success as ten times the starting amount, or the full 5,044 mg, at one year. '
             'Nothing in the data says "succeeded": the model compares the two findings and calls it.</p></aside></div>'
+            '</div></section>'
+            '<section class="path reveal"><div class="in"><h2>The path every <mark>figure</mark> takes</h2>'
+            '<p class="note">From the published trial to the answer on your screen, every step checked against the one before it.</p>'
             f'<ol class="flow" aria-label="The path every figure takes">{steps}</ol></div></section>')
 
 
@@ -456,11 +477,13 @@ def model_page():
     subs = [("Party", "Who takes part: people and organizations, and the roles they play. PARTY_ROLE is how people and centers connect to everything else."),
             ("Work effort", "The trial as planned work: the trial, an effort for each arm at each center, the roles on them, and each subject's status from screening to exit."),
             ("Healthcare", "What happened to each subject: episodes, visits, and each lab test or food challenge with its outcome and findings.")]
-    cards = "".join(f'<div class="brand-card"><h3>{n}</h3><p>{d}</p></div>' for n, d in subs)
+    marks = {"Party": "people", "Work effort": "clipboard", "Healthcare": "pulse"}
+    cards = "".join(f'<div class="brand-card reveal">{icon(marks[n])}<h3>{n}</h3><p>{d}</p></div>' for n, d in subs)
     return (css + '<p class="lead-in">Both trials are held in one model, Len Silverston\'s Universal Data Model: a subject, a visit or a test means the same thing in every trial, '
-            'and both trials share the same tables. People and centers never relate to each other directly; each takes a role on what happened, '
-            'the trial\'s work or a health care delivery. The integration layer is drawn in three submodels, with the tables that join them in more than one:</p>'
+            'and both trials share the same tables. The integration layer is drawn in three submodels, with the tables that join them in more than one:</p>'
             f'<div class="subs">{cards}</div>'
+            + warm("People and centers never relate to each other directly: each takes a <mark>role</mark> on what happened.",
+                   "The trial's work, or a health care delivery such as a lab test or a food challenge.") +
             '<div class="model-bar"><div class="model-tabs" role="tablist">'
             '<button type="button" role="tab" data-src="model/integration/index.htm" aria-selected="true">The integration layer</button>'
             '<button type="button" role="tab" data-src="model/mart/index.htm" aria-selected="false">The marts</button></div>'
@@ -496,15 +519,52 @@ def next_steps():
          "A graph added to Pilot, our knowledge base, so that Sisu and the agents that build the platform carry what the work has learned: "
          "how a trial is shaped, which questions follow which, and where the data needs care."),
     ]
-    cards = "".join(f'<div class="ns-card"><span class="ns-n">{n}</span><h2>{t}</h2><p>{d}</p></div>' for n, t, d in steps)
+    marks = {"1": "person", "2": "chart", "3": "trials", "4": "graph"}
+    cards = "".join(f'<div class="ns-card reveal"><span class="ns-n">{n}</span>{icon(marks[n])}<h2>{t}</h2><p>{d}</p></div>' for n, t, d in steps)
     css = ("<style>.ns{display:grid;gap:18px;max-width:900px}.ns-card{position:relative;background:#fff;border:1px solid var(--mint);border-radius:12px;"
            "box-shadow:var(--shadow);padding:22px 26px 22px 84px}.ns-card h2{margin:0 0 8px;font-size:24px}.ns-card p{margin:0;line-height:1.65}"
            ".ns-n{position:absolute;left:24px;top:22px;width:40px;height:40px;border-radius:50%;background:#000;color:var(--mint);display:grid;place-items:center;"
            "font-family:Figtree,sans-serif;font-weight:700;font-size:18px}.ns-card:first-child{border:2px solid #000}"
            ".ns-close{max-width:70ch;margin-top:30px}</style>")
     return (css + f'<div class="ns">{cards}</div>'
-            '<p class="ns-close">Each step runs the way this release did: a design whose decisions carry their reasons, a test plan before the code, '
-            'and a certification on QA before anything reaches the dashboard or Sisu.</p>')
+            + warm("Each step runs the way this release did: decisions with their reasons, a test plan before the code, and a <mark>certification</mark> before anything reaches you.")
+            + '<a class="arrow-link" href="build-log.html">See how this release was built</a>')
+
+
+# Line-art icons in mint and teal, Signant's card move 3 (branding kit, knowledge 122 item 874). Drawn for this site; 44 by 44.
+ICON_PATHS = {
+    "person": '<circle class="fl" cx="30" cy="14" r="9"/><circle class="st" cx="22" cy="15" r="7"/><path class="st" d="M8 38c1.5-8 7-12 14-12s12.5 4 14 12"/>',
+    "people": '<circle class="fl" cx="32" cy="13" r="8"/><circle class="st" cx="16" cy="15" r="6"/><circle class="st" cx="30" cy="17" r="5"/><path class="st" d="M4 37c1.2-7 5.6-10.5 12-10.5S26.8 30 28 37M26 28.5c1.2-.6 2.6-.9 4-.9 5.2 0 8.8 3 10 9.4"/>',
+    "chart": '<rect class="fl" x="26" y="8" width="12" height="12" rx="6"/><path class="st" d="M6 38h32M11 34V22M19 34V14M27 34V24M35 34V18"/>',
+    "trials": '<circle class="fl" cx="30" cy="30" r="9"/><path class="st" d="M15 6h10M17 6v10L8 34a3 3 0 0 0 2.7 4.3h18.6A3 3 0 0 0 32 34l-9-18V6M12 27h16"/>',
+    "graph": '<circle class="fl" cx="30" cy="12" r="7"/><circle class="st" cx="10" cy="12" r="4"/><circle class="st" cx="32" cy="12" r="4"/><circle class="st" cx="21" cy="32" r="5"/><path class="st" d="M14 12h14M12 15.5l6.5 12.5M30 15.5L23.5 28"/>',
+    "clipboard": '<circle class="fl" cx="30" cy="14" r="8"/><rect class="st" x="9" y="8" width="24" height="30" rx="3"/><path class="st" d="M16 6h10v5H16zM14 20l3 3 5-6M14 30l3 3 5-6M26 21h3M26 31h3"/>',
+    "pulse": '<circle class="fl" cx="29" cy="15" r="9"/><path class="st" d="M22 36S7 27 7 17a7.5 7.5 0 0 1 15-2 7.5 7.5 0 0 1 15 2c0 10-15 19-15 19z"/><path class="st" d="M10 22h6l2.5-4 3.5 8 3-6h9"/>',
+    "pencil": '<circle class="fl" cx="30" cy="14" r="8"/><path class="st" d="M10 34l3-9L29 9l6 6-16 16-9 3zM26 12l6 6M13 25l6 6"/>',
+    "check": '<circle class="fl" cx="30" cy="13" r="8"/><rect class="st" x="8" y="8" width="26" height="28" rx="3"/><path class="st" d="M13 16h4M13 23h4M13 30h4M21 16h8M21 23h8M21 30h8"/>',
+    "book": '<circle class="fl" cx="31" cy="13" r="8"/><path class="st" d="M22 12c-4-3-9-3-14-2v24c5-1 10-1 14 2 4-3 9-3 14-2V10c-5-1-10-1-14 2zM22 12v24"/>',
+    "flag": '<circle class="fl" cx="29" cy="14" r="8"/><path class="st" d="M10 38V7M10 8h20l-4 7 4 7H10"/>',
+    "lens": '<circle class="fl" cx="30" cy="13" r="8"/><circle class="st" cx="19" cy="19" r="10"/><path class="st" d="M26.5 26.5L37 37M14 19h10M19 14v10"/>',
+    "shield": '<circle class="fl" cx="30" cy="13" r="8"/><path class="st" d="M22 6l13 5v9c0 9-6 15-13 18-7-3-13-9-13-18v-9z"/><path class="st" d="M16 21l4.5 4.5L29 17"/>',
+    "columns": '<circle class="fl" cx="30" cy="12" r="8"/><rect class="st" x="7" y="9" width="30" height="27" rx="2"/><path class="st" d="M7 16h30M17 9v27M27 9v27"/>',
+    "grid": '<circle class="fl" cx="30" cy="13" r="8"/><rect class="st" x="8" y="8" width="11" height="11" rx="2"/><rect class="st" x="25" y="8" width="11" height="11" rx="2"/><rect class="st" x="8" y="25" width="11" height="11" rx="2"/><rect class="st" x="25" y="25" width="11" height="11" rx="2"/>',
+}
+KIND_ICON = {"Design document": "pencil", "Mart design": "grid", "Test plan": "check", "Implementation guide": "book",
+             "Post-implementation guide": "flag", "Code review": "lens", "QA certification": "shield", "Source profile": "columns"}
+
+
+def icon(name):
+    return f'<svg class="icon" viewBox="0 0 44 44" aria-hidden="true">{ICON_PATHS[name]}</svg>'
+
+
+def warm(statement, small=""):
+    """Signant's warm dark block (#403B34), one per page, for the page's key statement."""
+    return f'<div class="warm reveal"><p>{statement}</p>' + (f'<p class="small">{small}</p>' if small else "") + "</div>"
+
+
+REVEAL = ('<script>(function(){var e=document.querySelectorAll(".reveal");if(!("IntersectionObserver"in window)){e.forEach(function(x){x.classList.add("in-view")});return}'
+          'var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add("in-view");o.unobserve(x.target)}})},{threshold:.12});'
+          'e.forEach(function(x){o.observe(x)})})();</script>')
 
 def page(env, name, title, lead, soon):
     text = html.unescape(title.replace("<mark>", "").replace("</mark>", ""))
@@ -519,7 +579,10 @@ def page(env, name, title, lead, soon):
                 'Tap any box for a short definition and the universal data model concept it maps to; filled boxes open a level down, and boxes marked in this POC, short for this proof of concept, are held in its data and name the tables that hold them.</p>'
                 '<iframe class="trial-map" src="trial-map.html?v=' + hashlib.sha256(trial_map().encode()).hexdigest()[:10] + '" title="The clinical trial world, one level at a time" loading="lazy"></iframe>'
                 '<style>.lead-in{max-width:70ch;margin:0 0 20px}.trial-map{width:100%;height:860px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow)}'
-                '@media(max-width:760px){.trial-map{height:1400px}}</style>')
+                '@media(max-width:760px){.trial-map{height:1400px}}</style>'
+                + warm("A trial exists to find out what happens to <mark>people</mark>.",
+                       "Every box marked in this POC is held in its data, in named tables of the universal model.")
+                + '<a class="arrow-link" href="model.html">See the model</a>')
     if name == "documents.html":
         body = documents()
     if name == "release-answers.html":
@@ -555,6 +618,7 @@ def page(env, name, title, lead, soon):
 {body}
 </div></main>
 {(ROOT / "tools" / "footer.html").read_text().strip()}
+{REVEAL}
 </body>
 </html>
 """
