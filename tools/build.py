@@ -450,7 +450,7 @@ def hero():
 
 def model_page():
     """The Model page: ER/Studio's HTML report of each model, kept whole under model/ (Ray, 2026-12-07 01:44 ET)."""
-    css = ('<style>.lead-in{max-width:70ch}.model-frame{width:100%;height:820px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
+    css = ('<style>.lead-in{max-width:70ch}.model-wide{width:calc(100vw - 32px);margin-left:calc(50% - 50vw + 16px)}.model-frame{display:block;width:100%;height:calc(100vh - 130px);min-height:640px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
            '.model-bar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:28px 0 12px}.model-bar h2{margin:0}'
            '.subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0}.subs .brand-card h3{margin:0 0 6px}.subs .brand-card p{margin:0;font-size:15.5px}</style>')
     subs = [("Party", "Who takes part: people and organizations, and the roles they play. PARTY_ROLE is the hub every other part connects through."),
@@ -463,7 +463,7 @@ def model_page():
             f'<div class="subs">{cards}</div>'
             '<div class="model-bar"><h2>The integration layer</h2><a class="brand-btn" href="model/integration/index.htm" target="_blank" rel="noopener">Open full screen</a></div>'
             '<p class="lead-in">Pick a submodel or a table in the list on the left; each table shows its columns, keys and descriptions.</p>'
-            '<iframe class="model-frame" src="model/integration/index.htm" title="The integration layer, ER/Studio report" loading="lazy"></iframe>')
+            '<div class="model-wide" id="integration-model" style="scroll-margin-top:110px"><iframe class="model-frame" src="model/integration/index.htm" title="The integration layer, ER/Studio report" loading="lazy"></iframe></div>')
 
 def page(env, name, title, lead, soon):
     text = html.unescape(title.replace("<mark>", "").replace("</mark>", ""))
