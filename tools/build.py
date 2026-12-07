@@ -161,7 +161,7 @@ def platform():
         [("Sisu", "the research agent", False), ("The dashboard", "the same metrics, shown", False),
          ("You", "in your own words", False), ("Any BI tool", "the same metrics, through dbt", True)],
     ]
-    W, H, bw, gapx = 948, 520, 118, 20
+    W, H, bw, gapx = 958, 520, 118, 20
 
     def wrap(text, width):
         words, lines, line = text.split(), [], ""
