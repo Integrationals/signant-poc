@@ -3,7 +3,8 @@
 
 An address is three pieces, made the way dev's and QA's were by hand on 2026-12-06:
   1. a public served-pages repository under Integrationals, holding CNAME, an empty .nojekyll and a placeholder page;
-  2. GitHub Pages switched on for the repository's main branch, with the address as its custom domain;
+  2. GitHub Pages switched on for the repository's main branch, with the address as its custom domain, by Ray at the
+     address the script prints, since the admin token may not (answer 1b, 2026-12-07 18:47 ET);
   3. a CNAME entry in Route 53's integrationals.com zone, the address to integrationals.github.io, TTL 300, made last,
      so a run that fails earlier never leaves an entry pointing at GitHub with nothing behind it.
 HTTPS is enforced in a later run (--https), once GitHub has issued the address's certificate.
@@ -107,18 +108,16 @@ def set_up(gh, repo, domain, dry):
             if status not in (200, 201):
                 sys.exit(f"site_address.py: could not add {path}: {status} {made.get('message', '')}")
     status, pages = (404, {}) if planned else gh.call("GET", f"/repos/{ORG}/{repo}/pages")
+    settings = f"https://github.com/{ORG}/{repo}/settings/pages"
     if status == 200 and pages.get("cname") == domain:
         print(f"Pages: on, at {domain}")
+    elif dry:
+        print(f"Pages: to be switched on by Ray at {settings}: branch main, folder /, custom domain {domain}")
     else:
-        print(f"Pages: switch on from main, custom domain {domain}")
-    if not dry and not (status == 200 and pages.get("cname") == domain):
-        if status != 200:
-            status, made = gh.call("POST", f"/repos/{ORG}/{repo}/pages", {"source": {"branch": "main", "path": "/"}})
-            if status != 201:
-                sys.exit(f"site_address.py: could not switch Pages on: {status} {made.get('message', '')}")
-        status, made = gh.call("PUT", f"/repos/{ORG}/{repo}/pages", {"cname": domain})
-        if status not in (200, 204):
-            sys.exit(f"site_address.py: could not set the custom domain: {status} {made.get('message', '')}")
+        # Ray switches Pages on by hand, as for dev and QA (Ray, 2026-12-07 18:47 ET, answer 1b): the admin token
+        # may not (first test, 23:45 UTC). The run stops here, before DNS; run again once Pages is on.
+        sys.exit(f"site_address.py: Pages is not on at {domain}. Switch it on at {settings}: branch main, folder /, "
+                 f"custom domain {domain}; then run this again to add the DNS entry.")
     # DNS last: an entry is made only once Pages is on behind it, so a failed run never leaves one dangling
     client, zone_id = route53()
     entry = dns_entry(client, zone_id, domain)

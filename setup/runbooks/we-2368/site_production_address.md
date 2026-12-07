@@ -11,9 +11,14 @@ Each run below is its own step, done only on Ray's numbered answer for it.
 
     python setup/site_address.py --repo signant-poc-scratch --domain scratch.signant-poc.integrationals.com --dry-run
     python setup/site_address.py --repo signant-poc-scratch --domain scratch.signant-poc.integrationals.com
+
+The run makes the repository and its files, then stops and prints the repository's Pages settings address. Ray
+switches Pages on there: branch main, folder /, the custom domain. Then:
+
+    python setup/site_address.py --repo signant-poc-scratch --domain scratch.signant-poc.integrationals.com
     python setup/site_address.py --repo signant-poc-scratch --domain scratch.signant-poc.integrationals.com
 
-The second run must print every piece as existing. Then check: the DNS entry resolves to integrationals.github.io,
+The first adds the DNS entry; the second must print every piece as existing. Then check: the DNS entry resolves to integrationals.github.io,
 and GitHub reports Pages on at the address. Then take it down:
 
     python setup/site_address.py --repo signant-poc-scratch --domain scratch.signant-poc.integrationals.com --remove
@@ -24,6 +29,10 @@ with nothing behind it. Deleting the repository is permanent; it holds only the 
 ## 2. Production (after the merge)
 
     python setup/site_address.py --repo signant-poc-prod --domain signant-poc.integrationals.com --dry-run
+    python setup/site_address.py --repo signant-poc-prod --domain signant-poc.integrationals.com
+
+Ray switches Pages on at the address it prints, then:
+
     python setup/site_address.py --repo signant-poc-prod --domain signant-poc.integrationals.com
 
 Once GitHub has issued the certificate (minutes to an hour after the DNS entry resolves):
