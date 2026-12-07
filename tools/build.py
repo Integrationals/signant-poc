@@ -133,10 +133,26 @@ def trial_map():
     return t
 
 
+# The dashboard: the Hex app "Signant trial dashboard", shared to anyone with the link, App only; framed as the reference's
+# (k111ki802, design D-9), 960 wide in a full-width wrapper. Its address ends in latest, so republishing reaches the site.
+HEX_APP = "https://app.hex.tech/01a24dac-5ea1-702e-ac15-6ee502f7c30b/app/01a24dcd-8940-72a9-99b5-c236d1dea083/latest?embedded=true"
+HOME = ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.hex-embed{width:100%}'
+        '.hex-embed iframe{display:block;width:100%;max-width:960px;height:2700px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
+        '.next{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:28px 0 0}.next h3{margin:0 0 6px}.next p{margin:0 0 12px;font-size:16px}</style>'
+        '<p class="home-intro">Two public clinical trials, a peanut allergy patch and a Sjögren\'s syndrome drug, integrated once into a universal data model. '
+        'The dashboard below reads every figure from the governed semantic layer: three views, Did it work?, Who responds? and Running the trials, '
+        'a switch between the trials, and every bar opening on the people behind it. Sisu answers from the same metrics.</p>'
+        '<div class="next"><a class="brand-card" href="ask.html"><h3>Ask Sisu</h3><p>Put your own question to the trials, in your own words.</p><span class="brand-btn">Ask Sisu</span></a>'
+        '<a class="brand-card" href="release-answers.html"><h3>Release Answers</h3><p>Twenty-four questions this release answers, each a prompt with its expected answer.</p><span class="brand-btn mint">Read them</span></a></div>'
+        f'<h2 style="margin-top:40px">The dashboard</h2><div class="hex-embed"><iframe title="Signant trial dashboard, a Hex app" src="{HEX_APP}" loading="lazy"></iframe></div>')
+
+
 def page(env, name, title, lead, soon):
     text = html.unescape(title.replace("<mark>", "").replace("</mark>", ""))
     body = f'<div class="soon">{html.escape(soon)} Coming next.</div>'
     heading = f"<h1>{title}</h1>"
+    if name == "index.html":
+        body = HOME
     if name == "business.html":
         body = ('<p class="lead-in">Who takes part in a clinical trial, what happens inside one, and where Signant Health and the trial\'s data fit. '
                 'Tap any box for a short definition and the universal data model concept it maps to; filled boxes open a level down, and boxes marked in this POC name the tables that hold them.</p>'
