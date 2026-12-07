@@ -430,7 +430,7 @@ def build_log():
         "Outcomes are health care deliveries: a lab test or a food challenge, with its findings. Both trials share the same tables.</p>",
         "<p><b>Marts and metrics.</b> The marts were designed backwards from the 24 questions. Each question has a saved query, and each saved query reads defined metrics. The dashboard, Sisu and any other tool ask the Semantic Layer, so a number means the same thing everywhere.</p>",
         "<p><b>Sisu.</b> Sisu is built on the agent we wrote for an earlier proof of concept, with a persona of its own. Sisu reads the Semantic Layer's own descriptions "
-        "to learn which questions it can answer, asks for the metrics each question needs, and lists under every answer the metrics read and the trial data releases they come from.</p>",
+        "to learn which questions it can answer and asks for the metrics each question needs; an answer with figures is served only after a query ran for it.</p>",
         "<h2>3. How it is proven</h2>",
         "<p>Every piece of work had its test plan before its code: each path through the logic is named and given the test that proves it. "
         "Tests run in layers: keys and codes on every table; unit tests that feed a model fixed rows and check its output; reconciliations between layers; "

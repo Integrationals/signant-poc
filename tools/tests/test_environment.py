@@ -48,6 +48,25 @@ class EnvironmentTests(unittest.TestCase):
             self.assertIn("This is not Signant Health's site", text, p.name)
             self.assertIn("Ray Serrano, Integrationals", text, p.name)
 
+    def test_ask_sisu_posts_only_to_its_own_sisu(self):
+        # Review finding S-1 (k131ki982): a ?chat= in the page's address must not redirect the access code elsewhere.
+        out = pathlib.Path(tempfile.mkdtemp())
+        result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        ask = (out / "ask.html").read_text()
+        self.assertNotIn("get('chat')", ask)
+        self.assertNotIn('get("chat")', ask)
+        self.assertIn("url=chat.dataset.url||''", ask)
+
+    def test_build_log_claims_only_what_sisu_shows(self):
+        # Review finding S-2 (k131ki982): the page shows Sisu's reply only; the evidence under answers was removed (D-10).
+        out = pathlib.Path(tempfile.mkdtemp())
+        result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        log = (out / "build-log.html").read_text()
+        self.assertNotIn("lists under every answer", log)
+        self.assertIn("only after a query ran for it", log)
+
     def test_qa_build_calls_qa_sisu(self):
         out = pathlib.Path(tempfile.mkdtemp())
         result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))

@@ -37,7 +37,7 @@
 </div>
 <script>
 (function(){
-var chat=document.getElementById('chat'),url=(new URLSearchParams(location.search).get('chat'))||chat.dataset.url||'';
+var chat=document.getElementById('chat'),url=chat.dataset.url||'';  // only this environment's Sisu: no address from the page's URL (review finding S-1)
 var log=document.getElementById('log'),ta=document.getElementById('q'),send=document.getElementById('send'),code=document.getElementById('code');
 try{var pq=new URLSearchParams(location.search).get('q');if(pq)document.getElementById('q').value=pq;}catch(e){}  // a prompt opened from the Release Answers
 var head=document.getElementById('chat-head'),status=document.getElementById('status'),history=[];
