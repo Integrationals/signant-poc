@@ -121,13 +121,16 @@ def release_answers():
            ".ra-tag{display:block;font-family:Roboto,sans-serif;font-weight:700;font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;color:#0b7d93;margin:0 0 6px}"
            ".ra-exp p{margin:0;font-size:15px;line-height:1.55;color:var(--text)}.ra-exp b{font-family:Figtree,sans-serif;font-weight:700;color:var(--ink);background:rgba(182,249,246,.7);padding:0 3px;border-radius:3px}"
            ".ra-ask{align-self:flex-start}"
-           ".ra-sect h2{margin-top:40px}</style>")
-    return (css + f'<div class="ra-intro"><p>{inline(sections["For Signant Health"])}</p>' + "".join(f"<p>{inline(x)}</p>" for x in terms.split("\n\n") if x.strip()) + '</div>'
+           ".ra-terms{background:var(--gray);border-left:4px solid var(--mint);border-radius:0 10px 10px 0;padding:18px 24px;margin:20px 0 0;max-width:900px}"
+           ".ra-terms p{margin:0 0 10px;font-size:16px;line-height:1.65}.ra-terms p:last-child{margin:0}"
+           ".ra-sect{display:grid;gap:18px;margin:40px 0 0}.ra-sect h2{margin:0 0 10px;font-size:24px}.ra-sect ul{margin:0;padding-left:20px}.ra-sect li{margin:0 0 6px;line-height:1.6}.ra-sect p{line-height:1.65}</style>")
+    return (css + f'<div class="ra-intro"><p>{inline(sections["For Signant Health"])}</p></div>'
+            + '<div class="ra-terms"><span class="ra-tag">The terms used here</span>' + "".join(f"<p>{inline(x)}</p>" for x in terms.split("\n\n") if x.strip()) + '</div>'
             + warm("Every expected answer was read from <mark>QA</mark>, the same copy of the data the dashboard and Sisu read.")
             + f'<h2>Prompts you can run</h2><div class="ra-grid">{cards}</div>'
-            f'<div class="ra-sect"><h2>What you should know</h2>{bullets(sections["What you should know"])}'
-            f'<h2>Technical section</h2>{bullets(sections["Technical section"])}'
-            f'<h2>Verification</h2>{bullets(sections["Verification"])}</div>')
+            f'<div class="ra-sect"><div class="brand-card reveal">{icon("lens")}<h2>What you should know</h2>{bullets(sections["What you should know"])}</div>'
+            f'<div class="brand-card reveal">{icon("book")}<h2>Technical section</h2>{bullets(sections["Technical section"])}</div>'
+            f'<div class="brand-card reveal">{icon("shield")}<h2>Verification</h2>{bullets(sections["Verification"])}</div></div>')
 
 
 def trial_map():
@@ -156,13 +159,50 @@ HEX_APP = "https://app.hex.tech/01a24dac-5ea1-702e-ac15-6ee502f7c30b/app/01a24dc
 HEIGHT_LISTENER = ('<script>window.addEventListener("message",function(e){var d=e.data;if(!d||d.type!=="signant-hex-height")return;'
                    'var h=Number(d.height);if(!isFinite(h)||h<200||h>8000)return;var f=document.querySelector(".hex-embed iframe");'
                    'if(f)f.style.height=Math.ceil(h+24)+"px";});</script>')
-HOME = ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.hex-embed{width:100%}'
+# Line-art icons in mint and teal, Signant's card move 3 (branding kit, knowledge 122 item 874). Drawn for this site; 44 by 44.
+ICON_PATHS = {
+    "person": '<circle class="fl" cx="30" cy="14" r="9"/><circle class="st" cx="22" cy="15" r="7"/><path class="st" d="M8 38c1.5-8 7-12 14-12s12.5 4 14 12"/>',
+    "people": '<circle class="fl" cx="32" cy="13" r="8"/><circle class="st" cx="16" cy="15" r="6"/><circle class="st" cx="30" cy="17" r="5"/><path class="st" d="M4 37c1.2-7 5.6-10.5 12-10.5S26.8 30 28 37M26 28.5c1.2-.6 2.6-.9 4-.9 5.2 0 8.8 3 10 9.4"/>',
+    "chart": '<rect class="fl" x="26" y="8" width="12" height="12" rx="6"/><path class="st" d="M6 38h32M11 34V22M19 34V14M27 34V24M35 34V18"/>',
+    "trials": '<circle class="fl" cx="30" cy="30" r="9"/><path class="st" d="M15 6h10M17 6v10L8 34a3 3 0 0 0 2.7 4.3h18.6A3 3 0 0 0 32 34l-9-18V6M12 27h16"/>',
+    "graph": '<circle class="fl" cx="30" cy="12" r="7"/><circle class="st" cx="10" cy="12" r="4"/><circle class="st" cx="32" cy="12" r="4"/><circle class="st" cx="21" cy="32" r="5"/><path class="st" d="M14 12h14M12 15.5l6.5 12.5M30 15.5L23.5 28"/>',
+    "clipboard": '<circle class="fl" cx="30" cy="14" r="8"/><rect class="st" x="9" y="8" width="24" height="30" rx="3"/><path class="st" d="M16 6h10v5H16zM14 20l3 3 5-6M14 30l3 3 5-6M26 21h3M26 31h3"/>',
+    "pulse": '<circle class="fl" cx="29" cy="15" r="9"/><path class="st" d="M22 36S7 27 7 17a7.5 7.5 0 0 1 15-2 7.5 7.5 0 0 1 15 2c0 10-15 19-15 19z"/><path class="st" d="M10 22h6l2.5-4 3.5 8 3-6h9"/>',
+    "pencil": '<circle class="fl" cx="30" cy="14" r="8"/><path class="st" d="M10 34l3-9L29 9l6 6-16 16-9 3zM26 12l6 6M13 25l6 6"/>',
+    "check": '<circle class="fl" cx="30" cy="13" r="8"/><rect class="st" x="8" y="8" width="26" height="28" rx="3"/><path class="st" d="M13 16h4M13 23h4M13 30h4M21 16h8M21 23h8M21 30h8"/>',
+    "book": '<circle class="fl" cx="31" cy="13" r="8"/><path class="st" d="M22 12c-4-3-9-3-14-2v24c5-1 10-1 14 2 4-3 9-3 14-2V10c-5-1-10-1-14 2zM22 12v24"/>',
+    "flag": '<circle class="fl" cx="29" cy="14" r="8"/><path class="st" d="M10 38V7M10 8h20l-4 7 4 7H10"/>',
+    "lens": '<circle class="fl" cx="30" cy="13" r="8"/><circle class="st" cx="19" cy="19" r="10"/><path class="st" d="M26.5 26.5L37 37M14 19h10M19 14v10"/>',
+    "shield": '<circle class="fl" cx="30" cy="13" r="8"/><path class="st" d="M22 6l13 5v9c0 9-6 15-13 18-7-3-13-9-13-18v-9z"/><path class="st" d="M16 21l4.5 4.5L29 17"/>',
+    "columns": '<circle class="fl" cx="30" cy="12" r="8"/><rect class="st" x="7" y="9" width="30" height="27" rx="2"/><path class="st" d="M7 16h30M17 9v27M27 9v27"/>',
+    "grid": '<circle class="fl" cx="30" cy="13" r="8"/><rect class="st" x="8" y="8" width="11" height="11" rx="2"/><rect class="st" x="25" y="8" width="11" height="11" rx="2"/><rect class="st" x="8" y="25" width="11" height="11" rx="2"/><rect class="st" x="25" y="25" width="11" height="11" rx="2"/>',
+}
+KIND_ICON = {"Design document": "pencil", "Mart design": "grid", "Test plan": "check", "Implementation guide": "book",
+             "Post-implementation guide": "flag", "Code review": "lens", "QA certification": "shield", "Source profile": "columns"}
+
+
+def icon(name):
+    return f'<svg class="icon" viewBox="0 0 44 44" aria-hidden="true">{ICON_PATHS[name]}</svg>'
+
+
+def warm(statement, small=""):
+    """Signant's warm dark block (#403B34), one per page, for the page's key statement."""
+    return f'<div class="warm reveal"><p>{statement}</p>' + (f'<p class="small">{small}</p>' if small else "") + "</div>"
+
+
+REVEAL = ('<script>(function(){var e=document.querySelectorAll(".reveal");if(!("IntersectionObserver"in window)){e.forEach(function(x){x.classList.add("in-view")});return}'
+          'var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add("in-view");o.unobserve(x.target)}})},{threshold:.12});'
+          'e.forEach(function(x){o.observe(x)})})();</script>')
+
+
+HOME = ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:0 0 30px}.facts h3{margin:0 0 6px}.facts p{margin:0;font-size:16px;line-height:1.55}.hex-embed{width:100%}'
         '.hex-embed iframe{display:block;width:100%;max-width:960px;height:900px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
         '.next{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:28px 0 0}.next h3{margin:0 0 6px}.next p{margin:0 0 12px;font-size:16px}</style>'
-        '<p class="home-intro">The trials come from ImmPort, the public immunology data repository: a skin patch for peanut allergy, and a drug for Sjögren\'s syndrome. '
-        'Both are integrated once into one universal data model, in which a subject, a visit or a test means the same thing in every trial. '
-        'Each figure is then defined once, as a metric, and both the dashboard below and Sisu read only those metrics, so they always agree. '
-        'The dashboard has three views, Did it work?, Who responds? and Running the trials, a switch between the two trials, and every bar opens on the people behind it.</p>'
+        '<div class="facts">'
+        '<div class="brand-card reveal">' + icon("trials") + '<h3>Two public trials</h3><p>From ImmPort, the public immunology data repository: a skin patch for peanut allergy, and a drug for Sjögren\'s syndrome.</p></div>'
+        '<div class="brand-card reveal">' + icon("grid") + '<h3>One universal model</h3><p>Both trials integrated once, so a subject, a visit or a test means the same thing in every trial.</p></div>'
+        '<div class="brand-card reveal">' + icon("chart") + '<h3>Every figure defined once</h3><p>As a metric. The dashboard below and Sisu read only those metrics, so they always agree.</p></div></div>'
+        '<p class="home-intro">The dashboard has three views, Did it work?, Who responds? and Running the trials, a switch between the two trials, and every bar opens on the people behind it.</p>'
         f'<h2 id="dashboard" style="margin-top:8px;scroll-margin-top:90px">The dashboard</h2><div class="hex-embed"><iframe title="Signant trial dashboard, a Hex app" src="{HEX_APP}" loading="lazy"></iframe></div>' + HEIGHT_LISTENER)
 
 
@@ -351,7 +391,7 @@ def build_log():
            ".bl-steps li{position:relative;padding:0 0 18px 26px}.bl-steps li:before{content:'';position:absolute;left:-9px;top:6px;width:15px;height:15px;border-radius:50%;background:var(--black);border:3px solid var(--mint)}"
            ".bl-when{display:block;font-family:Roboto,sans-serif;font-size:13px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}"
            ".bl-steps p{margin:4px 0 0}.bl code{font-size:14px}</style>")
-    return css + '<div class="bl">' + "".join([
+    out = css + '<div class="bl">' + "".join([
         "<p>EvidentAI (from here on, the platform) turns two public clinical trials into answers: a dashboard, and Sisu, a research agent that answers in plain words. "
         "The trials come from ImmPort, the immunology data archive of the US National Institute of Allergy and Infectious Diseases: a trial of baminercept in Sjögren's syndrome, "
         "and CoFAR6, a trial of a skin patch for peanut allergy (from here on, the peanut patch trial). Every number on the dashboard and every number Sisu gives comes from one place, "
@@ -400,6 +440,13 @@ def build_log():
         "A design is agreed before its test plan, and the test plan before the code. "
         "That record is the point: anyone can trace a number on the dashboard back to the decision that shaped it and the test that proves it.</p>",
     ]) + "</div>"
+    # The platform's four parts, each a card (Ray, 03:54 ET: less white, moderately).
+    marks = {"Landing": "columns", "Integration": "people", "Marts and metrics": "chart", "Sisu": "graph"}
+    parts = "".join(f'<div class="brand-card bl-part reveal">{icon(marks[h])}<h3>{h}</h3><p>{body}</p></div>'
+                    for h, body in re.findall(r"<p><b>(Landing|Integration|Marts and metrics|Sisu)\.</b> (.*?)</p>", out, re.S))
+    out = re.sub(r"<p><b>Landing\.</b>.*?<p><b>Sisu\.</b>.*?</p>", lambda m: f'<div class="bl-parts">{parts}</div>', out, count=1, flags=re.S)
+    return out.replace("</style>", ".bl-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:8px 0 10px}"
+                       ".bl-part h3{margin:0 0 6px}.bl-part p{margin:0;font-size:16px;line-height:1.6}</style>", 1)
 
 
 def hero():
@@ -540,41 +587,6 @@ def next_steps():
             + warm("Each step runs the way this release did: decisions with their reasons, a test plan before the code, and a <mark>certification</mark> before anything reaches you.")
             + '<a class="arrow-link" href="build-log.html">See how this release was built</a>')
 
-
-# Line-art icons in mint and teal, Signant's card move 3 (branding kit, knowledge 122 item 874). Drawn for this site; 44 by 44.
-ICON_PATHS = {
-    "person": '<circle class="fl" cx="30" cy="14" r="9"/><circle class="st" cx="22" cy="15" r="7"/><path class="st" d="M8 38c1.5-8 7-12 14-12s12.5 4 14 12"/>',
-    "people": '<circle class="fl" cx="32" cy="13" r="8"/><circle class="st" cx="16" cy="15" r="6"/><circle class="st" cx="30" cy="17" r="5"/><path class="st" d="M4 37c1.2-7 5.6-10.5 12-10.5S26.8 30 28 37M26 28.5c1.2-.6 2.6-.9 4-.9 5.2 0 8.8 3 10 9.4"/>',
-    "chart": '<rect class="fl" x="26" y="8" width="12" height="12" rx="6"/><path class="st" d="M6 38h32M11 34V22M19 34V14M27 34V24M35 34V18"/>',
-    "trials": '<circle class="fl" cx="30" cy="30" r="9"/><path class="st" d="M15 6h10M17 6v10L8 34a3 3 0 0 0 2.7 4.3h18.6A3 3 0 0 0 32 34l-9-18V6M12 27h16"/>',
-    "graph": '<circle class="fl" cx="30" cy="12" r="7"/><circle class="st" cx="10" cy="12" r="4"/><circle class="st" cx="32" cy="12" r="4"/><circle class="st" cx="21" cy="32" r="5"/><path class="st" d="M14 12h14M12 15.5l6.5 12.5M30 15.5L23.5 28"/>',
-    "clipboard": '<circle class="fl" cx="30" cy="14" r="8"/><rect class="st" x="9" y="8" width="24" height="30" rx="3"/><path class="st" d="M16 6h10v5H16zM14 20l3 3 5-6M14 30l3 3 5-6M26 21h3M26 31h3"/>',
-    "pulse": '<circle class="fl" cx="29" cy="15" r="9"/><path class="st" d="M22 36S7 27 7 17a7.5 7.5 0 0 1 15-2 7.5 7.5 0 0 1 15 2c0 10-15 19-15 19z"/><path class="st" d="M10 22h6l2.5-4 3.5 8 3-6h9"/>',
-    "pencil": '<circle class="fl" cx="30" cy="14" r="8"/><path class="st" d="M10 34l3-9L29 9l6 6-16 16-9 3zM26 12l6 6M13 25l6 6"/>',
-    "check": '<circle class="fl" cx="30" cy="13" r="8"/><rect class="st" x="8" y="8" width="26" height="28" rx="3"/><path class="st" d="M13 16h4M13 23h4M13 30h4M21 16h8M21 23h8M21 30h8"/>',
-    "book": '<circle class="fl" cx="31" cy="13" r="8"/><path class="st" d="M22 12c-4-3-9-3-14-2v24c5-1 10-1 14 2 4-3 9-3 14-2V10c-5-1-10-1-14 2zM22 12v24"/>',
-    "flag": '<circle class="fl" cx="29" cy="14" r="8"/><path class="st" d="M10 38V7M10 8h20l-4 7 4 7H10"/>',
-    "lens": '<circle class="fl" cx="30" cy="13" r="8"/><circle class="st" cx="19" cy="19" r="10"/><path class="st" d="M26.5 26.5L37 37M14 19h10M19 14v10"/>',
-    "shield": '<circle class="fl" cx="30" cy="13" r="8"/><path class="st" d="M22 6l13 5v9c0 9-6 15-13 18-7-3-13-9-13-18v-9z"/><path class="st" d="M16 21l4.5 4.5L29 17"/>',
-    "columns": '<circle class="fl" cx="30" cy="12" r="8"/><rect class="st" x="7" y="9" width="30" height="27" rx="2"/><path class="st" d="M7 16h30M17 9v27M27 9v27"/>',
-    "grid": '<circle class="fl" cx="30" cy="13" r="8"/><rect class="st" x="8" y="8" width="11" height="11" rx="2"/><rect class="st" x="25" y="8" width="11" height="11" rx="2"/><rect class="st" x="8" y="25" width="11" height="11" rx="2"/><rect class="st" x="25" y="25" width="11" height="11" rx="2"/>',
-}
-KIND_ICON = {"Design document": "pencil", "Mart design": "grid", "Test plan": "check", "Implementation guide": "book",
-             "Post-implementation guide": "flag", "Code review": "lens", "QA certification": "shield", "Source profile": "columns"}
-
-
-def icon(name):
-    return f'<svg class="icon" viewBox="0 0 44 44" aria-hidden="true">{ICON_PATHS[name]}</svg>'
-
-
-def warm(statement, small=""):
-    """Signant's warm dark block (#403B34), one per page, for the page's key statement."""
-    return f'<div class="warm reveal"><p>{statement}</p>' + (f'<p class="small">{small}</p>' if small else "") + "</div>"
-
-
-REVEAL = ('<script>(function(){var e=document.querySelectorAll(".reveal");if(!("IntersectionObserver"in window)){e.forEach(function(x){x.classList.add("in-view")});return}'
-          'var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add("in-view");o.unobserve(x.target)}})},{threshold:.12});'
-          'e.forEach(function(x){o.observe(x)})})();</script>')
 
 def page(env, name, title, lead, soon):
     text = html.unescape(title.replace("<mark>", "").replace("</mark>", ""))
