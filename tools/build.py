@@ -311,6 +311,78 @@ def documents():
     return css + "\n".join(out)
 
 
+
+def build_log():
+    """The Build Log: how the proof of concept was built and proven, from the certified documents (site page, after DV Digest's)."""
+    def table(head, rows):
+        return ('<div class="tw"><table><thead><tr>' + "".join(f"<th>{h}</th>" for h in head) + "</tr></thead><tbody>"
+                + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table></div>")
+    steps = [
+        ("26 Nov", "Landing", "Both trials' files, as published, into Snowflake: 249 tables, every column kept as text."),
+        ("28 Nov", "Profiles", "Each trial read column by column: what every field holds, how complete it is, and what it can and cannot answer."),
+        ("1 Dec", "Integration design agreed", "Each decision on how the trials enter the universal model, with its reason and the evidence for it."),
+        ("4 Dec", "Integration layer certified", "Trials, arms, centers, subjects and each subject's path from screening to exit, built and passed on the QA copy."),
+        ("6 Dec, early", "Treatment outcomes certified", "Lab tests, food challenges and their findings added to the same model: 13 more tables."),
+        ("6 Dec, afternoon", "Marts and metrics certified", "Twenty tables for analysis and 57 defined metrics, starting from 24 questions a trial sponsor asks."),
+        ("6 to 7 Dec", "Dashboard, Sisu and this site", "The Hex app and Sisu, both reading the same metrics; this site, built from the documents themselves."),
+    ]
+    timeline = "".join(f'<li><span class="bl-when">{w}</span><b>{t}</b><p>{d}</p></li>' for w, t, d in steps)
+    css = ("<style>.bl{max-width:1000px}.bl p,.bl li{line-height:1.65}.bl h2{margin-top:44px}"
+           ".bl .tw{overflow-x:auto;margin:14px 0 24px;border:1px solid var(--mint);border-radius:10px;background:#fff}"
+           ".bl table{border-collapse:collapse;width:100%;font-size:15.5px}.bl th{background:var(--mint);text-align:left;font-family:Figtree,sans-serif}"
+           ".bl th,.bl td{padding:10px 14px;vertical-align:top;border-top:1px solid #e6efe9}.bl td:first-child{font-weight:600;white-space:nowrap}"
+           ".bl-steps{list-style:none;padding:0;margin:18px 0;border-left:3px solid var(--mint)}"
+           ".bl-steps li{position:relative;padding:0 0 18px 26px}.bl-steps li:before{content:'';position:absolute;left:-9px;top:6px;width:15px;height:15px;border-radius:50%;background:var(--black);border:3px solid var(--mint)}"
+           ".bl-when{display:block;font-family:Roboto,sans-serif;font-size:13px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}"
+           ".bl-steps p{margin:4px 0 0}.bl code{font-size:14px}</style>")
+    return css + '<div class="bl">' + "".join([
+        "<p>EvidentAI (from here on, the platform) turns two public clinical trials into answers: a dashboard, and Sisu, a research agent that answers in plain words. "
+        "The trials come from ImmPort, the immunology data archive of the US National Institute of Allergy and Infectious Diseases: a trial of baminercept in Sjögren's syndrome, "
+        "and CoFAR6, a trial of a skin patch for peanut allergy (from here on, the peanut patch trial). Every number on the dashboard and every number Sisu gives comes from one place, "
+        "the metrics defined once in the dbt Semantic Layer, and every metric is checked against an independent count from the data.</p>",
+        table(["#", "What", "Evidence"], [
+            ["1", "Landing", "249 tables loaded as published; each table's rows reconciled against the file it came from"],
+            ["2", "Integration layer", "30 tables in the universal model, certified in two pieces of work on QA, the copy of the data this site reads; no test failed"],
+            ["3", "Marts and metrics", "20 tables and 57 metrics; certified on the QA copy, 566 of 566 tests passed"],
+            ["4", "Accuracy", "Every metric computed two ways, through the Semantic Layer and from the integration tables directly, with no difference"],
+            ["5", "Answers", 'The 24 questions of the <a href="release-answers.html">Release Answers</a>, each asked of Sisu before release'],
+        ]),
+        "<h2>1. The build, in order</h2>",
+        f'<ol class="bl-steps">{timeline}</ol>',
+        "<p>Each step above is a piece of work with its own documents: a design, a test plan, an implementation guide, a code review and a QA certification. "
+        'All of them are on the <a href="documents.html">Documents</a> page.</p>',
+        "<h2>2. The platform, layer by layer</h2>",
+        table(["Layer", "What we built", "How we know it works"], [
+            ["Landing", "The trials' files in Snowflake, one table per file, nothing changed", "Each table's row count equals its file's"],
+            ["Integration", "The trials in Len Silverston's Universal Data Model, with full history", "Tests on every key, and a test for every path through the logic"],
+            ["Marts", "Dimensions and metric tables, read from the integration layer and never writing to it", "Checked against the integration layer they read"],
+            ["Metrics", "57 metrics and the saved queries behind the 24 questions, in the dbt Semantic Layer", "Each metric equals an independent derivation"],
+            ["Answers", "The Hex dashboard, and Sisu on AWS Lambda; both ask the Semantic Layer, never the tables", "Read live on this site"],
+        ]),
+        "<p><b>Landing.</b> ImmPort publishes each trial two ways: the trial's own forms, and ImmPort's standardized tables, released in numbered versions. "
+        "Both were landed in one landing database, SOURCE_LAND, under one schema for the source. A script reads each file's header and writes one table per file, "
+        "every column as text and named as in the file; ImmPort's tables carry their release in the name, since their names carry no trial. "
+        "A second script writes the load: each file is uploaded to a Snowflake stage, a dry run reports any error without loading, and COPY INTO loads each table, "
+        "stopping at the first error. The stage is emptied once the load is checked. Nothing is interpreted at landing: types, keys and history start in dbt.</p>",
+        "<p><b>Integration.</b> The universal model holds any trial the same way. A trial is a piece of work, each arm at each center is a piece of work under it, "
+        "and a subject is a person in a role on that work, with the role's status over time: screened, randomized, in a protocol segment, completed or withdrawn. "
+        "Outcomes are health care deliveries: a lab test or a food challenge, with its findings. Both trials share the same tables.</p>",
+        "<p><b>Marts and metrics.</b> The marts were designed backwards from the 24 questions. Each question has a saved query, and each saved query reads defined metrics. The dashboard, Sisu and any other tool ask the Semantic Layer, so a number means the same thing everywhere.</p>",
+        "<p><b>Sisu.</b> Sisu is built on the agent we wrote for an earlier proof of concept, with a persona of her own. She reads the Semantic Layer's own descriptions "
+        "to learn what she can answer, asks for the metrics she needs, and lists under her answer the metrics she read and the trial data releases they come from.</p>",
+        "<h2>3. How it is proven</h2>",
+        "<p>Every piece of work had its test plan before its code: each path through the logic is named and given the test that proves it. "
+        "Tests run in layers: keys and codes on every table; unit tests that feed a model fixed rows and check its output; reconciliations between layers; "
+        "and, for the metrics, accuracy. Each metric is computed twice, once by the Semantic Layer's own SQL and once from its business definition over the integration tables, "
+        "written without copying the mart, and the two must agree row for row.</p>",
+        "<p>A piece of work is done when it is certified on QA: built from a clean copy of the code by QA's own identity, on QA's own copy of the data, "
+        "with each table's expected row count declared before the build and checked after it. QA is the copy this site and the dashboard read.</p>",
+        "<h2>4. How we deliver</h2>",
+        "<p>Claude, an AI agent, did the engineering and wrote the documents. Ray Serrano made every decision, and each one is quoted with its time in the documents themselves. "
+        "A design is agreed before its test plan, and the test plan before the code. "
+        "That record is the point: anyone can trace a number on the dashboard back to the decision that shaped it and the test that proves it.</p>",
+    ]) + "</div>"
+
 def page(env, name, title, lead, soon):
     text = html.unescape(title.replace("<mark>", "").replace("</mark>", ""))
     body = f'<div class="soon">{html.escape(soon)} Coming next.</div>'
@@ -329,6 +401,8 @@ def page(env, name, title, lead, soon):
         body = documents()
     if name == "release-answers.html":
         body = release_answers()
+    if name == "build-log.html":
+        body = build_log()
     if name == "ask.html":
         body = ask_body(env)
         heading = f'<div class="band-title">{sisu_face(84, "sb").replace('class="sisu"', 'class="sisu band-face"', 1)}<h1>{title}</h1></div>'
