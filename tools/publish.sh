@@ -16,6 +16,7 @@ if [ "${3:-}" = "--dry-run" ]; then echo "dry run: $E build in $O for Integratio
 git clone -q --depth 1 "https://github.com/Integrationals/$REPO.git" "$W"
 find "$W" -mindepth 1 -maxdepth 1 ! -name .git ! -name CNAME ! -name .nojekyll -exec rm -rf {} +
 cp "$O"/*.html "$W"/
+[ -d "$O/model" ] && cp -R "$O/model" "$W"/
 cd "$W" && git add -A
 git commit -q -m "$E: signant-poc at $(git -C "$R" rev-parse --short HEAD)" || echo "no change to publish"
 git -c push.negotiate=true push -q origin main

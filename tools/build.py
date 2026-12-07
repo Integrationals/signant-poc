@@ -7,7 +7,7 @@ from tools/environments.json. This is the frame: one page per menu item, each to
 
     python3 tools/build.py --env dev --out DIR    build dev's pages into DIR, outside the repository
 """
-import hashlib, html, json, os, pathlib, re, sys
+import hashlib, html, json, os, pathlib, re, shutil, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENVIRONMENTS = json.loads((ROOT / "tools" / "environments.json").read_text())
@@ -27,6 +27,9 @@ PAGES = [
     ("platform.html", "From source to <mark>answer</mark>",
      "How two published trials become answers: one universal model, one set of defined metrics, two ways to read them.",
      "The platform: landing, the integration layer, the marts and the semantic layer."),
+    ("model.html", "The data <mark>model</mark>",
+     "The trials' integration layer in the Universal Data Model, drawn in ER/Studio: every table, column and relationship, with its description.",
+     "The data model."),
     ("ask.html", "Ask <mark>Sisu</mark>",
      "Sisu, this proof of concept's research agent, answers questions about the two trials in your own words. Every number comes from a query on the trials' defined metrics, the same ones the dashboard reads.",
      "Sisu's conversation."),
@@ -444,6 +447,24 @@ def hero():
             'Nothing in the data says "succeeded": the model compares the two findings and calls it.</p></aside></div>'
             f'<ol class="flow" aria-label="The path every figure takes">{steps}</ol></div></section>')
 
+
+def model_page():
+    """The Model page: ER/Studio's HTML report of each model, kept whole under model/ (Ray, 2026-12-07 01:44 ET)."""
+    css = ('<style>.lead-in{max-width:70ch}.model-frame{width:100%;height:820px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
+           '.model-bar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:28px 0 12px}.model-bar h2{margin:0}'
+           '.subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0}.subs .brand-card h3{margin:0 0 6px}.subs .brand-card p{margin:0;font-size:15.5px}</style>')
+    subs = [("Party", "Who takes part: people and organizations, and the roles they play. PARTY_ROLE is the hub every other part connects through."),
+            ("Work effort", "The trial as planned work: the trial, an effort for each arm at each center, the roles on them, and each subject's status from screening to exit."),
+            ("Healthcare", "What happened to each subject: episodes, visits, and each lab test or food challenge with its outcome and findings.")]
+    cards = "".join(f'<div class="brand-card"><h3>{n}</h3><p>{d}</p></div>' for n, d in subs)
+    return (css + '<p class="lead-in">Both trials are held in one model, Len Silverston\'s Universal Data Model: a subject, a visit or a test means the same thing in every trial, '
+            'and both trials share the same tables. People and centers never relate to each other directly; each takes a role on what happened, '
+            'the trial\'s work or a health care delivery. The integration layer is drawn in three submodels, with the tables that join them in more than one:</p>'
+            f'<div class="subs">{cards}</div>'
+            '<div class="model-bar"><h2>The integration layer</h2><a class="brand-btn" href="model/integration/index.htm" target="_blank" rel="noopener">Open full screen</a></div>'
+            '<p class="lead-in">Pick a submodel or a table in the list on the left; each table shows its columns, keys and descriptions.</p>'
+            '<iframe class="model-frame" src="model/integration/index.htm" title="The integration layer, ER/Studio report" loading="lazy"></iframe>')
+
 def page(env, name, title, lead, soon):
     text = html.unescape(title.replace("<mark>", "").replace("</mark>", ""))
     body = f'<div class="soon">{html.escape(soon)} Coming next.</div>'
@@ -462,6 +483,8 @@ def page(env, name, title, lead, soon):
         body = documents()
     if name == "release-answers.html":
         body = release_answers()
+    if name == "model.html":
+        body = model_page()
     if name == "build-log.html":
         body = build_log()
     if name == "ask.html":
@@ -500,6 +523,8 @@ def build(env, out):
         (out / name).write_text(page(env, name, html.escape(title), lead, "").replace(
             '<div class="soon"> Coming next.</div>', body))
     (out / "trial-map.html").write_text(trial_map())
+    if (ROOT / "model").is_dir():
+        shutil.copytree(ROOT / "model", out / "model", dirs_exist_ok=True)
     for name, title, lead, soon in PAGES:
         (out / name).write_text(page(env, name, title, lead, soon))
     return [name for name, *_ in PAGES]
