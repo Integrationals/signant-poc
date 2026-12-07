@@ -139,7 +139,7 @@ def page(env, name, title, lead, soon):
     heading = f"<h1>{title}</h1>"
     if name == "business.html":
         body = ('<p class="lead-in">Who takes part in a clinical trial, what happens inside one, and where Signant Health and the trial\'s data fit. '
-                'Tap any box for a short definition and the universal data model concept it maps to; teal-edged boxes open a level down.</p>'
+                'Tap any box for a short definition and the universal data model concept it maps to; filled boxes open a level down, and boxes marked in this POC name the tables that hold them.</p>'
                 '<iframe class="trial-map" src="trial-map.html?v=' + hashlib.sha256(trial_map().encode()).hexdigest()[:10] + '" title="The clinical trial world, one level at a time" loading="lazy"></iframe>'
                 '<style>.lead-in{max-width:70ch;margin:0 0 20px}.trial-map{width:100%;height:860px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow)}'
                 '@media(max-width:760px){.trial-map{height:1400px}}</style>')
