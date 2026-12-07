@@ -7,7 +7,7 @@ from tools/environments.json. This is the frame: one page per menu item, each to
 
     python3 tools/build.py --env dev --out DIR    build dev's pages into DIR, outside the repository
 """
-import html, json, os, pathlib, re, sys
+import hashlib, html, json, os, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENVIRONMENTS = json.loads((ROOT / "tools" / "environments.json").read_text())
@@ -140,7 +140,7 @@ def page(env, name, title, lead, soon):
     if name == "business.html":
         body = ('<p class="lead-in">Who takes part in a clinical trial, what happens inside one, and where Signant Health and the trial\'s data fit. '
                 'Tap any box for a short definition and the universal data model concept it maps to; teal-edged boxes open a level down.</p>'
-                '<iframe class="trial-map" src="trial-map.html" title="The clinical trial world, one level at a time" loading="lazy"></iframe>'
+                '<iframe class="trial-map" src="trial-map.html?v=' + hashlib.sha256(trial_map().encode()).hexdigest()[:10] + '" title="The clinical trial world, one level at a time" loading="lazy"></iframe>'
                 '<style>.lead-in{max-width:70ch;margin:0 0 20px}.trial-map{width:100%;height:860px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow)}'
                 '@media(max-width:760px){.trial-map{height:1400px}}</style>')
     if name == "release-answers.html":
