@@ -3,8 +3,9 @@
 
 An address is three pieces, made the way dev's and QA's were by hand on 2026-12-06:
   1. a public served-pages repository under Integrationals, holding CNAME, an empty .nojekyll and a placeholder page;
-  2. a CNAME entry in Route 53's integrationals.com zone, the address to integrationals.github.io, TTL 300;
-  3. GitHub Pages switched on for the repository's main branch, with the address as its custom domain.
+  2. GitHub Pages switched on for the repository's main branch, with the address as its custom domain;
+  3. a CNAME entry in Route 53's integrationals.com zone, the address to integrationals.github.io, TTL 300, made last,
+     so a run that fails earlier never leaves an entry pointing at GitHub with nothing behind it.
 HTTPS is enforced in a later run (--https), once GitHub has issued the address's certificate.
 
 Each step checks first and changes only what is missing, so a second run changes nothing. --remove takes the
@@ -105,6 +106,20 @@ def set_up(gh, repo, domain, dry):
                                     "content": base64.b64encode(text.encode()).decode()})
             if status not in (200, 201):
                 sys.exit(f"site_address.py: could not add {path}: {status} {made.get('message', '')}")
+    status, pages = (404, {}) if planned else gh.call("GET", f"/repos/{ORG}/{repo}/pages")
+    if status == 200 and pages.get("cname") == domain:
+        print(f"Pages: on, at {domain}")
+    else:
+        print(f"Pages: switch on from main, custom domain {domain}")
+    if not dry and not (status == 200 and pages.get("cname") == domain):
+        if status != 200:
+            status, made = gh.call("POST", f"/repos/{ORG}/{repo}/pages", {"source": {"branch": "main", "path": "/"}})
+            if status != 201:
+                sys.exit(f"site_address.py: could not switch Pages on: {status} {made.get('message', '')}")
+        status, made = gh.call("PUT", f"/repos/{ORG}/{repo}/pages", {"cname": domain})
+        if status not in (200, 204):
+            sys.exit(f"site_address.py: could not set the custom domain: {status} {made.get('message', '')}")
+    # DNS last: an entry is made only once Pages is on behind it, so a failed run never leaves one dangling
     client, zone_id = route53()
     entry = dns_entry(client, zone_id, domain)
     if entry and entry["ResourceRecords"][0]["Value"].rstrip(".") == PAGES_HOST:
@@ -116,19 +131,6 @@ def set_up(gh, repo, domain, dry):
         if not dry:
             dns_change(client, zone_id, "CREATE", {"Name": domain, "Type": "CNAME", "TTL": 300,
                                                    "ResourceRecords": [{"Value": PAGES_HOST}]})
-    status, pages = (404, {}) if planned else gh.call("GET", f"/repos/{ORG}/{repo}/pages")
-    if status == 200 and pages.get("cname") == domain:
-        print(f"Pages: on, at {domain}")
-        return
-    print(f"Pages: switch on from main, custom domain {domain}")
-    if not dry:
-        if status != 200:
-            status, made = gh.call("POST", f"/repos/{ORG}/{repo}/pages", {"source": {"branch": "main", "path": "/"}})
-            if status != 201:
-                sys.exit(f"site_address.py: could not switch Pages on: {status} {made.get('message', '')}")
-        status, made = gh.call("PUT", f"/repos/{ORG}/{repo}/pages", {"cname": domain})
-        if status not in (200, 204):
-            sys.exit(f"site_address.py: could not set the custom domain: {status} {made.get('message', '')}")
 
 
 def enforce_https(gh, repo, domain, dry):
