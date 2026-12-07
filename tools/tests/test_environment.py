@@ -23,7 +23,7 @@ class EnvironmentTests(unittest.TestCase):
         result = run(sys.executable, "tools/build.py", "--env", "dev", "--out", str(out))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(sorted(p.name for p in out.glob("*.html") if not p.name.startswith("doc-")),
-                         sorted(["index.html", "business.html", "platform.html", "ask.html",
+                         sorted(["index.html", "business.html", "platform.html", "model.html", "ask.html",
                                  "build-log.html", "documents.html", "next-steps.html", "release-answers.html", "trial-map.html"]))
         self.assertIn("--g:#0b7d93", (out / "trial-map.html").read_text())
         self.assertEqual(len(list(out.glob("doc-*.html"))), 23)
@@ -33,6 +33,7 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual((out / "release-answers.html").read_text().count('class="ra-card"'), 24)
         self.assertIn('data-url="https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx', (out / "ask.html").read_text())
         self.assertIn("/latest?embedded=true", (out / "index.html").read_text())
+        self.assertTrue((out / "model" / "integration" / "index.htm").is_file())
         self.assertIn("signant-hex-height", (out / "index.html").read_text())
         self.assertIn('class="dd-data"', (out / "platform.html").read_text())
         ask = (out / "ask.html").read_text()
