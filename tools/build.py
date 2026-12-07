@@ -43,7 +43,7 @@ PAGES = [
      "Every agreed design, test plan, guide, review and certification behind the platform, as kept in Pilot.",
      "The documents, by effort, in delivery order."),
     ("next-steps.html", "What comes <mark>next</mark>",
-     "Where the platform goes from here.",
+     "Where the platform goes from here, starting with the people in the trials.",
      "The next steps."),
 ]
 
@@ -465,6 +465,34 @@ def model_page():
             '<p class="lead-in">Pick a submodel or a table in the list on the left; each table shows its columns, keys and descriptions.</p>'
             '<div class="model-wide" id="integration-model" style="scroll-margin-top:110px"><iframe class="model-frame" src="model/integration/index.htm" title="The integration layer, ER/Studio report" loading="lazy"></iframe></div>')
 
+
+def next_steps():
+    """Next Steps: the person first, in the wording Ray agreed at 02:50 ET, then the panels, more trials and instinct."""
+    steps = [
+        ("1", "The person",
+         "This first release keeps personal data out: sex, race, ethnicity and age are landed for every subject but not yet in the model. "
+         "Personal data in clinical trials carries privacy rules, so we'd rather add it as an increment built with Signant, cutting the answers the way your sponsors need: "
+         "who succeeded, who withdrew and who responded, by sex, race, ethnicity and age group. It adds a person dimension at the centre of every metric table."),
+        ("2", "More of each trial",
+         "The panels planned from the start, each its own increment through the same design, test plan and certification: adverse events, medications, dosing and visits, "
+         "from forms both trials already publish and we have already landed."),
+        ("3", "More trials, and real ones",
+         "A third trial enters the same tables through its mapping. Real Signant data brings what public trials leave out: the parties around a subject, "
+         "such as an investigator at a site, a sponsor contracting a research organization, or a caregiver reporting outcomes for a patient. The model's party relationships are ready for them."),
+        ("4", "Instinct for the agents",
+         "A graph added to Pilot, our knowledge base, so that Sisu and the agents that build the platform carry what the work has learned: "
+         "how a trial is shaped, which questions follow which, and where the data needs care."),
+    ]
+    cards = "".join(f'<div class="ns-card"><span class="ns-n">{n}</span><h2>{t}</h2><p>{d}</p></div>' for n, t, d in steps)
+    css = ("<style>.ns{display:grid;gap:18px;max-width:900px}.ns-card{position:relative;background:#fff;border:1px solid var(--mint);border-radius:12px;"
+           "box-shadow:var(--shadow);padding:22px 26px 22px 84px}.ns-card h2{margin:0 0 8px;font-size:24px}.ns-card p{margin:0;line-height:1.65}"
+           ".ns-n{position:absolute;left:24px;top:22px;width:40px;height:40px;border-radius:50%;background:#000;color:var(--mint);display:grid;place-items:center;"
+           "font-family:Figtree,sans-serif;font-weight:700;font-size:18px}.ns-card:first-child{border:2px solid #000}"
+           ".ns-close{max-width:70ch;margin-top:30px}</style>")
+    return (css + f'<div class="ns">{cards}</div>'
+            '<p class="ns-close">Each step runs the way this release did: a design whose decisions carry their reasons, a test plan before the code, '
+            'and a certification on QA before anything reaches the dashboard or Sisu.</p>')
+
 def page(env, name, title, lead, soon):
     text = html.unescape(title.replace("<mark>", "").replace("</mark>", ""))
     body = f'<div class="soon">{html.escape(soon)} Coming next.</div>'
@@ -483,6 +511,8 @@ def page(env, name, title, lead, soon):
         body = documents()
     if name == "release-answers.html":
         body = release_answers()
+    if name == "next-steps.html":
+        body = next_steps()
     if name == "model.html":
         body = model_page()
     if name == "build-log.html":
