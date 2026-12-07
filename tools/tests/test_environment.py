@@ -22,10 +22,14 @@ class EnvironmentTests(unittest.TestCase):
         out = pathlib.Path(tempfile.mkdtemp())
         result = run(sys.executable, "tools/build.py", "--env", "dev", "--out", str(out))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(sorted(p.name for p in out.glob("*.html")),
+        self.assertEqual(sorted(p.name for p in out.glob("*.html") if not p.name.startswith("doc-")),
                          sorted(["index.html", "business.html", "platform.html", "ask.html",
                                  "build-log.html", "documents.html", "next-steps.html", "release-answers.html", "trial-map.html"]))
         self.assertIn("--g:#0b7d93", (out / "trial-map.html").read_text())
+        self.assertEqual(len(list(out.glob("doc-*.html"))), 23)
+        for p in out.glob("doc-*.html"):
+            for private in ("mgb11914", "tz463", "op://", "523608012184"):
+                self.assertNotIn(private, p.read_text(), p.name)
         self.assertEqual((out / "release-answers.html").read_text().count('class="ra-card"'), 24)
         self.assertIn('data-url="https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx', (out / "ask.html").read_text())
         self.assertIn("/latest?embedded=true", (out / "index.html").read_text())
