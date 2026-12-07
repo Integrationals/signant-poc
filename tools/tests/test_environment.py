@@ -1,5 +1,5 @@
 """The builder and the publisher take an environment and refuse to run without one (WE-2307 design D-4)."""
-import os, pathlib, subprocess, sys, tempfile, unittest
+import os, pathlib, shutil, subprocess, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -66,6 +66,36 @@ class EnvironmentTests(unittest.TestCase):
         log = (out / "build-log.html").read_text()
         self.assertNotIn("lists under every answer", log)
         self.assertIn("only after a query ran for it", log)
+
+    def test_release_answers_open_ask_sisu_with_the_whole_prompt(self):
+        # Review finding S-3 (k131ki982): each prompt travels to Ask Sisu fully encoded, whatever characters it holds.
+        import html as h, re, urllib.parse
+        out = pathlib.Path(tempfile.mkdtemp())
+        result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        page = (out / "release-answers.html").read_text()
+        prompts = [h.unescape(p) for p in re.findall(r'<p class="ra-q">(.*?)</p>', page)]
+        hrefs = [h.unescape(x) for x in re.findall(r'href="(ask\.html\?q=[^"]*)"', page)]
+        self.assertEqual(len(prompts), 24)
+        self.assertEqual(hrefs, ["ask.html?q=" + urllib.parse.quote(p, safe="") for p in prompts])
+
+    def test_no_page_carries_a_private_detail(self):
+        # Review finding S-4 (k131ki982): every built page and the model's report, not only the document pages.
+        out = pathlib.Path(tempfile.mkdtemp())
+        result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        pages = [p for p in out.rglob("*") if p.suffix in (".html", ".htm", ".js", ".css") and p.is_file()]
+        self.assertGreater(len(pages), 100)
+        for p in pages:
+            text = p.read_text(errors="replace")
+            for private in ("mgb11914", "tz463", "op://", "523608012184", "arn:aws", "/home/claude/"):
+                self.assertNotIn(private, text, str(p.relative_to(out)))
+
+    @unittest.skipUnless(shutil.which("python3.11"), "python3.11 not installed")
+    def test_build_runs_on_python_3_11(self):
+        # Review finding S-5 (k131ki982): the builder parses on the oldest Python the workstations carry.
+        result = run("python3.11", "-c", "import ast,sys; ast.parse(open('tools/build.py').read())")
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_qa_build_calls_qa_sisu(self):
         out = pathlib.Path(tempfile.mkdtemp())

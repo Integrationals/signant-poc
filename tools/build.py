@@ -7,7 +7,7 @@ from tools/environments.json. This is the frame: one page per menu item, each to
 
     python3 tools/build.py --env dev --out DIR    build dev's pages into DIR, outside the repository
 """
-import hashlib, html, json, os, pathlib, re, shutil, sys
+import hashlib, html, json, os, pathlib, re, shutil, sys, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENVIRONMENTS = json.loads((ROOT / "tools" / "environments.json").read_text())
@@ -103,7 +103,7 @@ def release_answers():
         f'<div class="ra-card reveal"><div class="ra-top"><span class="ra-n">{n}</span><p class="ra-q">{html.escape(q)}</p></div>'
         f'<div class="ra-body"><p class="ra-h">{html.escape(heads.get(n, ""))}</p>'
         f'<div class="ra-exp"><span class="ra-tag">{html.escape(lbl.rstrip(":"))}</span><p>{figures(a)}</p></div>'
-        f'<a class="arrow-link ra-ask" href="ask.html?q={html.escape(re.sub(" ", "%20", q))}">Ask Sisu</a></div></div>' for n, q, lbl, a in prompts)
+        f'<a class="arrow-link ra-ask" href="ask.html?q={html.escape(urllib.parse.quote(q, safe=""))}">Ask Sisu</a></div></div>' for n, q, lbl, a in prompts)
     def bullets(block):
         out, items = [], [l[2:] for l in block.split("\n") if l.startswith("- ")]
         paras = [l for l in block.split("\n\n") if l and not l.startswith("- ")]
@@ -620,7 +620,8 @@ def page(env, name, title, lead, soon):
         body = build_log()
     if name == "ask.html":
         body = ask_body(env)
-        heading = f'<div class="band-title">{sisu_face(84, "sb").replace('class="sisu"', 'class="sisu band-face"', 1)}<h1>{title}</h1></div>'
+        face = sisu_face(84, "sb").replace('class="sisu"', 'class="sisu band-face"', 1)
+        heading = f'<div class="band-title">{face}<h1>{title}</h1></div>'
     band = f'<section class="page-band"><div class="in">{heading}<p class="lead">{html.escape(lead)}</p></div></section>'
     if name == "index.html":
         band = hero()
