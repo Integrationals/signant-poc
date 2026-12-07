@@ -150,9 +150,7 @@ HOME = ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.hex-embed{width:100%
         'Both are integrated once into one universal data model, in which a subject, a visit or a test means the same thing in every trial. '
         'Each figure is then defined once, as a metric, and both the dashboard below and Sisu read only those metrics, so they always agree. '
         'The dashboard has three views, Did it work?, Who responds? and Running the trials, a switch between the two trials, and every bar opens on the people behind it.</p>'
-        '<div class="next"><a class="brand-card" href="ask.html"><h3>Ask Sisu</h3><p>Put your own question to the trials, in your own words.</p><span class="brand-btn">Ask Sisu</span></a>'
-        '<a class="brand-card" href="release-answers.html"><h3>Release Answers</h3><p>Twenty-four questions this release answers, each a prompt with its expected answer.</p><span class="brand-btn mint">Read them</span></a></div>'
-        f'<h2 style="margin-top:40px">The dashboard</h2><div class="hex-embed"><iframe title="Signant trial dashboard, a Hex app" src="{HEX_APP}" loading="lazy"></iframe></div>' + HEIGHT_LISTENER)
+        f'<h2 id="dashboard" style="margin-top:8px;scroll-margin-top:90px">The dashboard</h2><div class="hex-embed"><iframe title="Signant trial dashboard, a Hex app" src="{HEX_APP}" loading="lazy"></iframe></div>' + HEIGHT_LISTENER)
 
 
 def digest_diagram(views):
@@ -383,6 +381,69 @@ def build_log():
         "That record is the point: anyone can trace a number on the dashboard back to the decision that shaped it and the test that proves it.</p>",
     ]) + "</div>"
 
+
+def hero():
+    """The home page's hero, after DataBP's: the promise, one real subject's case, and the path every figure takes.
+    The case is SUB204640 of the peanut patch trial, read on QA 2026-12-07 (subject_trial_metric) and in the outcomes design's instance model."""
+    flow = [("ImmPort", "Two public trials, as published"), ("Snowflake", "249 tables landed, reconciled"),
+            ("Universal model", "30 tables: one meaning for a subject, a visit, a test"), ("Marts", "20 tables, designed from 24 questions"),
+            ("Semantic Layer", "57 metrics, defined once"), ("Hex and Sisu", "The dashboard and the research agent")]
+    steps = "".join(f'<li style="--i:{i}"><div class="dot">{i + 1}</div><strong>{a}</strong><span>{b}</span></li>' for i, (a, b) in enumerate(flow))
+    face = sisu_face(30, "hb").replace('class="sisu"', 'class="sisu hero-face"', 1)
+    css = """<style>
+.hero{background:#000;color:#e8f7f6;padding:64px 24px 56px;background-image:radial-gradient(rgba(182,249,246,.10) 1px,transparent 1px);background-size:22px 22px;overflow:hidden}
+.hero .in{max-width:1140px;margin:0 auto}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:center}
+.hero .label{display:inline-block;font-family:Roboto,sans-serif;font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:#000;background:var(--mint);border-radius:50px;padding:5px 14px;margin:0 0 18px}
+.hero h1{color:#fff;font-size:clamp(32px,4.4vw,54px);line-height:1.08;margin:0 0 16px;max-width:18ch}
+.hero h1 mark{background:var(--mint);color:#000;padding:0 8px}
+.hero .sub{font-size:clamp(18px,2vw,22px);margin:0 0 26px;max-width:46ch;color:#cfe9e7}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.hero .brand-btn{background:var(--mint);color:#000 !important;display:inline-flex;align-items:center;gap:8px}
+.hero .brand-btn.ghost{background:transparent;color:var(--mint) !important;border:2px solid var(--mint);padding:10px 22px}
+.hero-face{margin:-6px 0}
+.case{background:#fff;color:var(--text);border-radius:14px;padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.5);border-top:6px solid var(--mint);animation:rise .8s ease-out both}
+.case .tag{font-family:Roboto,sans-serif;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin:0}
+.case h3{margin:4px 0 14px;font-size:21px}
+.case table{width:100%;border-collapse:collapse;font-size:15.5px}
+.case th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.4px;padding:0 0 6px}
+.case td{padding:8px 0;border-top:1px solid var(--line);vertical-align:top}.case td b{font-family:Figtree,sans-serif;font-size:19px;color:var(--ink)}
+.case td.up{color:#0b7d93;font-weight:700;white-space:nowrap;text-align:right}
+.verdicts{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
+.verdicts span{background:#000;color:var(--mint);font-family:Roboto,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.4px;text-transform:uppercase;border-radius:50px;padding:6px 12px;opacity:0;animation:pop .45s ease-out forwards}
+.verdicts span:nth-child(1){animation-delay:1.1s}.verdicts span:nth-child(2){animation-delay:1.5s}.verdicts span:nth-child(3){animation-delay:1.9s}
+.case .rule{font-size:13.5px;color:var(--muted);margin:6px 0 0;line-height:1.5}
+.flow{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:52px 0 0;padding:0;position:relative}
+.flow:before,.flow:after{content:"";position:absolute;top:21px;left:8%;height:3px;border-radius:3px}
+.flow:before{width:84%;background:rgba(182,249,246,.18)}
+.flow:after{width:0;background:var(--mint);animation:run 2.6s .4s ease-in-out forwards}
+.flow li{position:relative;z-index:1;text-align:center;font-size:14px;line-height:1.4;color:#b9d6d4}
+.flow .dot{width:44px;height:44px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-family:Figtree,sans-serif;font-weight:700;border:3px solid rgba(182,249,246,.35);background:#000;color:var(--mint);animation:lit .4s ease-out forwards;animation-delay:calc(.4s + var(--i) * .45s)}
+.flow strong{display:block;color:#fff;font-family:Figtree,sans-serif;font-size:16px;margin-bottom:2px}
+@keyframes run{to{width:84%}}
+@keyframes lit{to{border-color:var(--mint);background:var(--mint);color:#000}}
+@keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (max-width:900px){.hero-grid{grid-template-columns:1fr}.flow{grid-template-columns:repeat(3,1fr);row-gap:24px}.flow:before,.flow:after{display:none}}
+@media (prefers-reduced-motion:reduce){.flow:after{animation:none;width:84%}.flow .dot{animation:none;border-color:var(--mint);background:var(--mint);color:#000}.verdicts span{animation:none;opacity:1}.case{animation:none}}
+</style>"""
+    return (css + '<section class="hero"><div class="in"><div class="hero-grid"><div>'
+            '<p class="label">Clinical trial evidence · a proof of concept</p>'
+            '<h1>Every trial answer, <mark>traced</mark> to its data</h1>'
+            '<p class="sub">Two public clinical trials in one universal model, and 57 metrics defined once. '
+            'A dashboard and a research agent that always agree, because they read the same definitions.</p>'
+            f'<div class="ctas"><a class="brand-btn" href="#dashboard">See the dashboard</a><a class="brand-btn ghost" href="ask.html">{face}Ask Sisu</a></div></div>'
+            '<aside class="case" aria-label="One subject in the peanut patch trial">'
+            '<p class="tag">One subject, read from the data</p><h3>Peanut patch trial, subject SUB204640</h3>'
+            '<table><thead><tr><th></th><th>At the start</th><th>After one year</th><th></th></tr></thead><tbody>'
+            '<tr><td>Peanut protein eaten before a reaction</td><td><b>14 mg</b></td><td><b>144 mg</b></td><td class="up">10×</td></tr>'
+            '<tr><td>Tolerance antibody in the blood</td><td><b>1.76</b> mg/L</td><td><b>13.7</b> mg/L</td><td class="up">7.8×</td></tr>'
+            '</tbody></table>'
+            '<div class="verdicts"><span>Succeeded tenfold</span><span>Body responded</span><span>Benefited</span></div>'
+            '<p class="rule">The trial counts a success as ten times the starting amount, or the full 5,044 mg, at one year. '
+            'Nothing in the data says "succeeded": the model compares the two findings and calls it.</p></aside></div>'
+            f'<ol class="flow" aria-label="The path every figure takes">{steps}</ol></div></section>')
+
 def page(env, name, title, lead, soon):
     text = html.unescape(title.replace("<mark>", "").replace("</mark>", ""))
     body = f'<div class="soon">{html.escape(soon)} Coming next.</div>'
@@ -406,6 +467,9 @@ def page(env, name, title, lead, soon):
     if name == "ask.html":
         body = ask_body(env)
         heading = f'<div class="band-title">{sisu_face(84, "sb").replace('class="sisu"', 'class="sisu band-face"', 1)}<h1>{title}</h1></div>'
+    band = f'<section class="page-band"><div class="in">{heading}<p class="lead">{html.escape(lead)}</p></div></section>'
+    if name == "index.html":
+        band = hero()
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -420,7 +484,7 @@ def page(env, name, title, lead, soon):
 </head>
 <body>
 {(ROOT / "tools" / "header.html").read_text().strip()}
-<section class="page-band"><div class="in">{heading}<p class="lead">{html.escape(lead)}</p></div></section>
+{band}
 <main class="sect"><div class="in">
 {body}
 </div></main>
