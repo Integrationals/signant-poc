@@ -28,7 +28,7 @@ PAGES = [
      "How two published trials become answers: one universal model, one set of defined metrics, two ways to read them.",
      "The platform: landing, the integration layer, the marts and the semantic layer."),
     ("model.html", "The data <mark>model</mark>",
-     "The trials' integration layer in the Universal Data Model, drawn in ER/Studio: every table, column and relationship, with its description.",
+     "The trials' integration layer and marts, drawn in ER/Studio: every table, column and relationship, with its description.",
      "The data model."),
     ("ask.html", "Ask <mark>Sisu</mark>",
      "Sisu, this proof of concept's research agent, answers questions about the two trials in your own words. Every number comes from a query on the trials' defined metrics, the same ones the dashboard reads.",
@@ -453,7 +453,7 @@ def model_page():
     css = ('<style>.lead-in{max-width:70ch}.model-wide{width:calc(100vw - 32px);margin-left:calc(50% - 50vw + 16px)}.model-frame{display:block;width:100%;height:calc(100vh - 130px);min-height:640px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
            '.model-bar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:28px 0 12px}.model-bar h2{margin:0}'
            '.subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0}.subs .brand-card h3{margin:0 0 6px}.subs .brand-card p{margin:0;font-size:15.5px}</style>')
-    subs = [("Party", "Who takes part: people and organizations, and the roles they play. PARTY_ROLE is the hub every other part connects through."),
+    subs = [("Party", "Who takes part: people and organizations, and the roles they play. PARTY_ROLE is how people and centers connect to everything else."),
             ("Work effort", "The trial as planned work: the trial, an effort for each arm at each center, the roles on them, and each subject's status from screening to exit."),
             ("Healthcare", "What happened to each subject: episodes, visits, and each lab test or food challenge with its outcome and findings.")]
     cards = "".join(f'<div class="brand-card"><h3>{n}</h3><p>{d}</p></div>' for n, d in subs)
@@ -461,13 +461,22 @@ def model_page():
             'and both trials share the same tables. People and centers never relate to each other directly; each takes a role on what happened, '
             'the trial\'s work or a health care delivery. The integration layer is drawn in three submodels, with the tables that join them in more than one:</p>'
             f'<div class="subs">{cards}</div>'
-            '<div class="model-bar"><h2>The integration layer</h2><a class="brand-btn" href="model/integration/index.htm" target="_blank" rel="noopener">Open full screen</a></div>'
-            '<p class="lead-in">Pick a submodel or a table in the list on the left; each table shows its columns, keys and descriptions.</p>'
-            '<div class="model-wide" id="integration-model" style="scroll-margin-top:110px"><iframe class="model-frame" src="model/integration/index.htm" title="The integration layer, ER/Studio report" loading="lazy"></iframe></div>'
-            '<div class="model-bar"><h2>The marts</h2><a class="brand-btn" href="model/mart/index.htm" target="_blank" rel="noopener">Open full screen</a></div>'
-            '<p class="lead-in">Read from the integration layer and never writing to it: five metric tables, each with its own submodel, and the fifteen dimensions they share. '
+            '<div class="model-bar"><div class="model-tabs" role="tablist">'
+            '<button type="button" role="tab" data-src="model/integration/index.htm" aria-selected="true">The integration layer</button>'
+            '<button type="button" role="tab" data-src="model/mart/index.htm" aria-selected="false">The marts</button></div>'
+            '<a class="brand-btn model-open" href="model/integration/index.htm" target="_blank" rel="noopener">Open full screen</a></div>'
+            '<p class="lead-in model-note" data-for="model/integration/index.htm">Pick a submodel or a table in the list on the left; each table shows its columns, keys and descriptions.</p>'
+            '<p class="lead-in model-note" data-for="model/mart/index.htm" hidden>Read from the integration layer and never writing to it: five metric tables, each with its own submodel, and the fifteen dimensions they share. '
             'The 57 metrics of the Semantic Layer are defined on these tables.</p>'
-            '<div class="model-wide" id="mart-model" style="scroll-margin-top:110px"><iframe class="model-frame" src="model/mart/index.htm" title="The marts, ER/Studio report" loading="lazy"></iframe></div>')
+            '<div class="model-wide" id="model-view" style="scroll-margin-top:110px"><iframe class="model-frame" src="model/integration/index.htm" title="The data model, ER/Studio report"></iframe></div>'
+            # One frame for both reports: ER/Studio's reports name their inner frames alike, so two on one page send each other's links to the wrong frame.
+            '<script>(function(){var f=document.querySelector(".model-frame"),o=document.querySelector(".model-open"),b=document.querySelectorAll(".model-tabs button");'
+            'function show(src){f.src=src;o.href=src;b.forEach(function(x){x.setAttribute("aria-selected",x.dataset.src===src?"true":"false")});'
+            'document.querySelectorAll(".model-note").forEach(function(n){n.hidden=n.dataset.for!==src})}'
+            'b.forEach(function(x){x.addEventListener("click",function(){show(x.dataset.src)})});'
+            'if(location.hash==="#mart-model")show("model/mart/index.htm")})();</script>'
+            '<style>.model-tabs{display:flex;gap:8px;flex-wrap:wrap}.model-tabs button{font-family:Figtree,sans-serif;font-weight:700;font-size:18px;border:2px solid #000;background:#fff;color:#000;border-radius:50px;padding:8px 20px;cursor:pointer}'
+            '.model-tabs button[aria-selected="true"]{background:#000;color:var(--mint)}</style>')
 
 
 def next_steps():
