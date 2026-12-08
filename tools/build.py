@@ -3,14 +3,17 @@
 
 Copied in form from the DataBP site's tools/build.py (Integrationals/databp-demo at 1b8c951): the look comes from
 tools/brand.css, tools/header.html and tools/footer.html, and the environment decides which Sisu Ask Sisu calls,
-from tools/environments.json. This is the frame: one page per menu item, each to be filled in.
+from the environment's settings (tools/site_settings.py, AWS Parameter Store). This is the frame: one page per menu item, each to be filled in.
 
     python3 tools/build.py --env dev --out DIR    build dev's pages into DIR, outside the repository
 """
 import hashlib, html, json, os, pathlib, re, shutil, sys, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ENVIRONMENTS = json.loads((ROOT / "tools" / "environments.json").read_text())
+sys.path.insert(0, str(ROOT / "tools"))
+import site_settings  # noqa: E402
+
+ENVIRONMENTS = {}   # the named environment's settings, read once from outside the code (task 2363)
 USAGE = "build.py: name the environment: --env dev, qa or prod, and the folder: --out DIR"
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@700'
@@ -51,8 +54,9 @@ PAGES = [
 def environment(argv):
     name = argv[argv.index("--env") + 1] if "--env" in argv and argv.index("--env") + 1 < len(argv) else None
     out = argv[argv.index("--out") + 1] if "--out" in argv and argv.index("--out") + 1 < len(argv) else None
-    if name not in ENVIRONMENTS or not out:
+    if not name or not out:
         sys.exit(USAGE)
+    ENVIRONMENTS[name] = site_settings.load(name)
     return name, pathlib.Path(out)
 
 
@@ -154,7 +158,7 @@ def trial_map():
 
 
 # Hex apps: the site deals with each app's URL, never the app (Ray, 2026-12-07 20:17 to 20:19 ET). Each environment's
-# settings map an app's name to its URL ("hex" in tools/environments.json); a page embeds an app by name, framed as the
+# settings map an app's name to its URL (hex/<name> in its settings); a page embeds an app by name, framed as the
 # reference's (k111ki802, design D-9), 960 wide in a full-width wrapper. A URL ending in latest reaches republished versions.
 # Each app reports its height whenever it changes; its origin arrives as null (Hex sandboxes it), so the message is checked
 # by its type and a sane range (the Hex session, task 2307 comment 2287), and sized on the frame it came from, or on the
@@ -169,7 +173,7 @@ def hex_embed(env, name, title):
     """The frame of the Hex app this environment's settings name; a page naming an app its environment lacks stops the build."""
     apps = ENVIRONMENTS[env].get("hex", {})
     if name not in apps:
-        sys.exit(f"build.py: environment {env} sets no Hex app named {name} (tools/environments.json, hex)")
+        sys.exit(f"build.py: environment {env} sets no Hex app named {name} (its settings, hex/{name})")
     return (f'<div class="hex-embed"><iframe title="{html.escape(title)}" src="{html.escape(apps[name])}" data-hex="{html.escape(name)}" '
             f'loading="lazy"></iframe></div>')
 

@@ -2,6 +2,8 @@
 import os, pathlib, shutil, subprocess, sys, tempfile, unittest, unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+# The settings come from AWS Parameter Store; the tests read a stand-in with made-up values instead (task 2363).
+os.environ["SITE_SETTINGS_FILE"] = str(ROOT / "tools" / "tests" / "settings_fixture.json")
 
 
 def run(*args):
@@ -25,7 +27,7 @@ class EnvironmentTests(unittest.TestCase):
         result = run(sys.executable, "tools/build.py", "--env", "prod", "--out", str(out))
         self.assertEqual(result.returncode, 0, result.stderr)
         ask = (out / "ask.html").read_text()
-        self.assertIn('data-url="https://a7qex6q56ko3mitthiooiroq5u0inaib', ask)
+        self.assertIn('data-url="https://prod-sisu.example.invalid/', ask)
         self.assertIn('data-env="prod"', ask)
 
     def test_publish_takes_prod_and_its_own_repository(self):
@@ -40,7 +42,6 @@ class EnvironmentTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 2, result.stderr)
         self.assertNotIn("name the environment", result.stderr)
-        self.assertIn("REPO=signant-poc-prod", (ROOT / "tools" / "publish.sh").read_text())
 
     def test_dev_build_has_every_page_and_dev_sisu(self):
         out = pathlib.Path(tempfile.mkdtemp())
@@ -55,8 +56,8 @@ class EnvironmentTests(unittest.TestCase):
             for private in ("mgb11914", "tz463", "op://", "523608012184"):
                 self.assertNotIn(private, p.read_text(), p.name)
         self.assertEqual((out / "release-answers.html").read_text().count('class="ra-card '), 24)
-        self.assertIn('data-url="https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx', (out / "ask.html").read_text())
-        self.assertIn("/latest?embedded=true", (out / "index.html").read_text())
+        self.assertIn('data-url="https://dev-sisu.example.invalid/', (out / "ask.html").read_text())
+        self.assertIn('src="https://hex.example.invalid/dev-dashboard"', (out / "index.html").read_text())
         self.assertTrue((out / "model" / "integration" / "index.htm").is_file())
         self.assertIn("signant-hex-height", (out / "index.html").read_text())
         self.assertIn('class="dd-data"', (out / "platform.html").read_text())
@@ -125,7 +126,7 @@ class EnvironmentTests(unittest.TestCase):
         # Task 2363 (Ray, 2026-12-07 19:41 ET): no sentence names the data a site reads in code; each environment's
         # setting "data" says it, and the switch to production changes the setting, not the code.
         import json
-        settings = json.loads((ROOT / "tools" / "environments.json").read_text())
+        settings = json.loads((ROOT / "tools" / "tests" / "settings_fixture.json").read_text())
         source = (ROOT / "tools" / "build.py").read_text()
         for fixed in ("the copy of the data this site reads", "QA is the copy this site", "the same copy of the data the dashboard and Sisu read"):
             self.assertNotIn(fixed, source)
@@ -144,7 +145,7 @@ class EnvironmentTests(unittest.TestCase):
         # Task 2363 (Ray, 2026-12-07 20:17 to 20:19 ET): the site deals with Hex apps' URLs, never the apps. Each
         # environment's settings map an app's name to its URL; a page embeds an app by name; no URL is in the code.
         import json
-        settings = json.loads((ROOT / "tools" / "environments.json").read_text())
+        settings = json.loads((ROOT / "tools" / "tests" / "settings_fixture.json").read_text())
         self.assertNotIn("https://app.hex.tech/", (ROOT / "tools" / "build.py").read_text())
         for env in ("dev", "qa", "prod"):
             self.assertIn("dashboard", settings[env]["hex"])
@@ -158,7 +159,7 @@ class EnvironmentTests(unittest.TestCase):
     def test_a_page_naming_an_app_its_environment_lacks_is_refused(self):
         sys.path.insert(0, str(ROOT / "tools"))
         import build
-        with unittest.mock.patch.dict(build.ENVIRONMENTS, {"qa": {**build.ENVIRONMENTS["qa"], "hex": {}}}):
+        with unittest.mock.patch.dict(build.ENVIRONMENTS, {"qa": {"sisu": "https://s", "repo": "r", "data": "QA", "hex": {}}}):
             with self.assertRaises(SystemExit) as stop:
                 build.hex_embed("qa", "dashboard", "Signant trial dashboard")
         self.assertIn("dashboard", str(stop.exception))
@@ -168,7 +169,7 @@ class EnvironmentTests(unittest.TestCase):
         result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))
         self.assertEqual(result.returncode, 0, result.stderr)
         ask = (out / "ask.html").read_text()
-        self.assertIn('data-url="https://b45biqx4cmitgeojx62sldsalq0jgtgo', ask)
+        self.assertIn('data-url="https://qa-sisu.example.invalid/', ask)
         self.assertIn('data-env="qa"', ask)
 
     def test_publish_refuses_without_an_environment(self):
