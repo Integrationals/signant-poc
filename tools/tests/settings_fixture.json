@@ -1,0 +1,6 @@
+{
+ "_note": "A stand-in for AWS Parameter Store in the tests only (task 2363): made-up values, never the site's real settings.",
+ "dev":  {"sisu": "https://dev-sisu.example.invalid/",  "repo": "signant-poc-dev",  "data": "QA", "hex": {"dashboard": "https://hex.example.invalid/dev-dashboard"}},
+ "qa":   {"sisu": "https://qa-sisu.example.invalid/",   "repo": "signant-poc-qa",   "data": "QA", "hex": {"dashboard": "https://hex.example.invalid/qa-dashboard"}},
+ "prod": {"sisu": "https://prod-sisu.example.invalid/", "repo": "signant-poc-prod", "data": "production", "hex": {"dashboard": "https://hex.example.invalid/prod-dashboard"}}
+}
