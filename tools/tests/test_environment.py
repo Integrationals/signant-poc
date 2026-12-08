@@ -173,7 +173,7 @@ class EnvironmentTests(unittest.TestCase):
         self.assertIn('data-env="qa"', ask)
 
     def test_ask_sends_its_environment_with_every_call(self):
-        # Task 2370, Sisu one function (subtask 2371, Sisu call carries environment): one function serves every site
+        # WE-2370 design D-5 (test plan k136ki984, LA-6): one function serves every site
         # and refuses a call that names no environment, so the page sends its own, taken from data-env.
         out = pathlib.Path(tempfile.mkdtemp())
         result = run(sys.executable, "tools/build.py", "--env", "prod", "--out", str(out))

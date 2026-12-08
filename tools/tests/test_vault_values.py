@@ -1,4 +1,4 @@
-"""Settings whose values are held in the vault (task 2370, Sisu one function; Ray, 2026-12-08 14:13 to 14:16 ET): the
+"""Settings whose values are held in the vault (WE-2370 design D-6; test plan k136ki984, LA-7): the
 Hex dashboard's URL per environment comes from the vault item Hex Clinical Trial APP URLs of lines "<environment> <url>", read over Parameter
 Store's copy, and a publish copies it into Parameter Store. No URL is held in code."""
 import pathlib, sys, unittest

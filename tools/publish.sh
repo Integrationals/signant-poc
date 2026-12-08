@@ -19,7 +19,7 @@ O=$(mktemp -d); W=$(mktemp -d)
 python3 "$R/tools/fetch_pilot.py" >/dev/null   # the Pilot items the build reads (WE-2361)
 python3 "$R/tools/build.py" --env "$E" --out "$O" >/dev/null
 if [ -n "$DRY" ]; then echo "dry run: $E build in $O for Integrationals/$REPO"; exit 0; fi
-python3 "$R/tools/site_settings.py" --copy-from-vault "$E"   # the store mirrors the vault's values (task 2370)
+python3 "$R/tools/site_settings.py" --copy-from-vault "$E"   # the store mirrors the vault's values (WE-2370 design D-6)
 git clone -q --depth 1 "https://github.com/Integrationals/$REPO.git" "$W"
 find "$W" -mindepth 1 -maxdepth 1 ! -name .git ! -name CNAME ! -name .nojekyll -exec rm -rf {} +
 cp "$O"/*.html "$W"/

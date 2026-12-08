@@ -10,7 +10,7 @@ setup/site_settings.py, an admin script, never by a commit. Each environment's s
 The code names no environment: whoever runs it names the environment, as dbt's --target. A cloud-agnostic store
 replaces Parameter Store later (task 2369, Cloud agnostic settings store).
 
-Values held in the vault (task 2370, Sisu one function; Ray, 2026-12-08 14:13 to 14:16 ET): a setting named in
+Values held in the vault (WE-2370 design, k136ki986, D-6): a setting named in
 VAULT_VALUES takes its value from a vault item whose text holds one line per environment, "<environment> <value>".
 load() reads it from there, over Parameter Store's copy, and a publish writes the vault's value into Parameter Store
 (copy_from_vault), so the store mirrors the vault. The code holds the setting's name and the item, never a value.
