@@ -121,6 +121,25 @@ class EnvironmentTests(unittest.TestCase):
         result = run("python3.11", "-c", "import ast,sys; ast.parse(open('tools/build.py').read())")
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_the_data_a_site_reads_comes_from_its_settings(self):
+        # Task 2363 (Ray, 2026-12-07 19:41 ET): no sentence names the data a site reads in code; each environment's
+        # setting "data" says it, and the switch to production changes the setting, not the code.
+        import json
+        settings = json.loads((ROOT / "tools" / "environments.json").read_text())
+        source = (ROOT / "tools" / "build.py").read_text()
+        for fixed in ("the copy of the data this site reads", "QA is the copy this site", "the same copy of the data the dashboard and Sisu read"):
+            self.assertNotIn(fixed, source)
+        for env in ("dev", "qa", "prod"):
+            data = settings[env]["data"]
+            out = pathlib.Path(tempfile.mkdtemp())
+            result = run(sys.executable, "tools/build.py", "--env", env, "--out", str(out))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"this site reads {data}", (out / "release-answers.html").read_text())
+            self.assertIn(f"read <mark>{data}</mark>", (out / "release-answers.html").read_text())
+            log = (out / "build-log.html").read_text()
+            self.assertIn(f"this site reads {data}", log)
+            self.assertIn(f"This site and its dashboard read {data}", log)
+
     def test_qa_build_calls_qa_sisu(self):
         out = pathlib.Path(tempfile.mkdtemp())
         result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))

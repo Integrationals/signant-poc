@@ -1,3 +1,3 @@
-{"dev": {"sisu": "https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx.lambda-url.us-east-1.on.aws/", "repo": "signant-poc-dev"},
- "qa":  {"sisu": "https://b45biqx4cmitgeojx62sldsalq0jgtgo.lambda-url.us-east-1.on.aws/", "repo": "signant-poc-qa"},
- "prod": {"sisu": "https://a7qex6q56ko3mitthiooiroq5u0inaib.lambda-url.us-east-1.on.aws/", "repo": "signant-poc-prod"}}
+{"dev": {"sisu": "https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx.lambda-url.us-east-1.on.aws/", "repo": "signant-poc-dev", "data": "QA"},
+ "qa":  {"sisu": "https://b45biqx4cmitgeojx62sldsalq0jgtgo.lambda-url.us-east-1.on.aws/", "repo": "signant-poc-qa", "data": "QA"},
+ "prod": {"sisu": "https://a7qex6q56ko3mitthiooiroq5u0inaib.lambda-url.us-east-1.on.aws/", "repo": "signant-poc-prod", "data": "QA"}}

@@ -34,7 +34,7 @@ PAGES = [
      "Sisu, this proof of concept's research agent, answers questions about the two trials in your own words. Every number comes from a query on the trials' defined metrics, the same ones the dashboard reads.",
      "Sisu's conversation."),
     ("release-answers.html", "EvidentAI v2026.12.1 Release <mark>Answers</mark>",
-     "Twenty-four questions this release answers, each a prompt you can put to Sisu with the answer to expect. Each expected answer gives the date it was read and the environment, QA, the copy of the data this site reads.",
+     "Twenty-four questions this release answers, each a prompt you can put to Sisu with the answer to expect. Each expected answer gives the date it was read and the environment it was read on, QA; this site reads {DATA}.",
      "The Release Answers."),
     ("build-log.html", "How it was <mark>built</mark>",
      "The work, in the order it was done.",
@@ -87,8 +87,10 @@ def inline(s):
     return re.sub(r"\*(.+?)\*", r"<i>\1</i>", s)
 
 
-def release_answers():
-    """The Release Answers page: the words record's consumer text in the site's look; each prompt opens in Ask Sisu."""
+def release_answers(env):
+    """The Release Answers page: the words record's consumer text in the site's look; each prompt opens in Ask Sisu.
+    The data this site reads is its environment's setting "data", never named in code (task 2363)."""
+    data = html.escape(ENVIRONMENTS[env]["data"])
     text = (SOURCES / "k130ki975.md").read_text()
     text = text[text.index("\n---\n") + 5:text.index("Provenance, outside the consumer text")]
     sections = {m.group(1): m.group(2).strip() for m in re.finditer(r"^#{2,3} (.+?)\n(.*?)(?=^#{2,3} |\Z)", text, re.S | re.M)}
@@ -126,7 +128,7 @@ def release_answers():
            ".ra-sect{display:grid;gap:18px;margin:40px 0 0}.ra-sect h2{margin:0 0 10px;font-size:24px}.ra-sect ul{margin:0;padding-left:20px}.ra-sect li{margin:0 0 6px;line-height:1.6}.ra-sect p{line-height:1.65}</style>")
     return (css + f'<div class="ra-intro"><p>{inline(sections["For Signant Health"])}</p></div>'
             + '<div class="ra-terms"><span class="ra-tag">The terms used here</span>' + "".join(f"<p>{inline(x)}</p>" for x in terms.split("\n\n") if x.strip()) + '</div>'
-            + warm("Every expected answer was read from <mark>QA</mark>, the same copy of the data the dashboard and Sisu read.")
+            + warm(f"Every expected answer was read from <mark>QA</mark>; the dashboard and Sisu on this site read <mark>{data}</mark>.")
             + f'<h2>Prompts you can run</h2><div class="ra-grid">{cards}</div>'
             f'<div class="ra-sect"><div class="brand-card reveal">{icon("lens")}<h2>What you should know</h2>{bullets(sections["What you should know"])}</div>'
             f'<div class="brand-card reveal">{icon("book")}<h2>Technical section</h2>{bullets(sections["Technical section"])}</div>'
@@ -371,8 +373,10 @@ def documents():
 
 
 
-def build_log():
-    """The Build Log: how the proof of concept was built and proven, from the certified documents (site page, after DV Digest's)."""
+def build_log(env):
+    """The Build Log: how the proof of concept was built and proven, from the certified documents (site page, after DV Digest's).
+    The data this site reads is its environment's setting "data", never named in code (task 2363)."""
+    data = html.escape(ENVIRONMENTS[env]["data"])
     def table(head, rows):
         return ('<div class="tw"><table><thead><tr>' + "".join(f"<th>{h}</th>" for h in head) + "</tr></thead><tbody>"
                 + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table></div>")
@@ -401,7 +405,7 @@ def build_log():
         "the metrics defined once in the dbt Semantic Layer, and every metric is checked against an independent count from the data.</p>",
         table(["#", "What", "Evidence"], [
             ["1", "Landing", "249 tables loaded as published; each table's rows reconciled against the file it came from"],
-            ["2", "Integration layer", "30 tables in the universal model, certified in two pieces of work on QA, the copy of the data this site reads; no test failed"],
+            ["2", "Integration layer", f"30 tables in the universal model, certified in two pieces of work on QA, where every release is certified; no test failed; this site reads {data}"],
             ["3", "Marts and metrics", "20 tables and 57 metrics; certified on the QA copy, 566 of 566 tests passed"],
             ["4", "Accuracy", "Every metric computed two ways, through the Semantic Layer and from the integration tables directly, with no difference"],
             ["5", "Answers", 'The 24 questions of the <a href="release-answers.html">Release Answers</a>, each asked of Sisu before release'],
@@ -437,7 +441,7 @@ def build_log():
         "and, for the metrics, accuracy. Each metric is computed twice, once by the Semantic Layer's own SQL and once from its business definition over the integration tables, "
         "written without copying the mart, and the two must agree row for row.</p>",
         "<p>A piece of work is done when it is certified on QA: built from a clean copy of the code by QA's own identity, on QA's own copy of the data, "
-        "with each table's expected row count declared before the build and checked after it. QA is the copy this site and the dashboard read.</p>",
+        "with each table's expected row count declared before the build and checked after it. " f"This site and its dashboard read {data}.</p>",
         "<h2>4. How we deliver</h2>",
         "<p>Claude, an AI agent, did the engineering and wrote the documents. Ray Serrano made every decision, and each one is quoted with its time in the documents themselves. "
         "A design is agreed before its test plan, and the test plan before the code. "
@@ -611,18 +615,18 @@ def page(env, name, title, lead, soon):
     if name == "documents.html":
         body = documents()
     if name == "release-answers.html":
-        body = release_answers()
+        body = release_answers(env)
     if name == "next-steps.html":
         body = next_steps()
     if name == "model.html":
         body = model_page()
     if name == "build-log.html":
-        body = build_log()
+        body = build_log(env)
     if name == "ask.html":
         body = ask_body(env)
         face = sisu_face(84, "sb").replace('class="sisu"', 'class="sisu band-face"', 1)
         heading = f'<div class="band-title">{face}<h1>{title}</h1></div>'
-    band = f'<section class="page-band"><div class="in">{heading}<p class="lead">{html.escape(lead)}</p></div></section>'
+    band = f'<section class="page-band"><div class="in">{heading}<p class="lead">{html.escape(lead.replace("{DATA}", ENVIRONMENTS[env]["data"]))}</p></div></section>'
     if name == "index.html":
         band = hero()
     return f"""<!DOCTYPE html>
