@@ -10,6 +10,11 @@ setup/site_settings.py, an admin script, never by a commit. Each environment's s
 The code names no environment: whoever runs it names the environment, as dbt's --target. A cloud-agnostic store
 replaces Parameter Store later (task 2369, Cloud agnostic settings store).
 
+Values held in the vault (task 2370, Sisu one function; Ray, 2026-12-08 14:13 to 14:16 ET): a setting named in
+VAULT_VALUES takes its value from a vault item whose text holds one line per environment, "<environment> <value>".
+load() reads it from there, over Parameter Store's copy, and a publish writes the vault's value into Parameter Store
+(copy_from_vault), so the store mirrors the vault. The code holds the setting's name and the item, never a value.
+
 SITE_SETTINGS_FILE names a JSON file to read instead, for the tests only.
     python3 tools/site_settings.py ENVIRONMENT SETTING    print one setting
 """
@@ -18,6 +23,7 @@ import json, os, subprocess, sys
 PREFIX = "/signant/site"
 REQUIRED = ("sisu", "repo", "data")
 AWS_KEY = "op://Agentic Workstation/claude-ws AWS Key/claude-ws-aws-key.json"
+VAULT_VALUES = {"hex/dashboard": "op://Agentic Workstation/Hex Dashboard URLs/notesPlain"}
 
 
 def nest(env, params):
@@ -53,15 +59,71 @@ def from_parameter_store(env):
     return nest(env, params)
 
 
+def line_for(env, text, setting):
+    """The value of one environment's line in a vault note of lines "<environment> <value>"; a malformed note, a
+    repeated environment or a missing line stops the build."""
+    found = {}
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        parts = line.split()
+        if len(parts) != 2 or parts[0] in found:
+            sys.exit(f"site settings: the vault's lines for {setting} must each read '<environment> <value>', once each")
+        found[parts[0]] = parts[1]
+    if env not in found:
+        sys.exit(f"site settings: the vault holds no {setting} for environment {env}")
+    if not found[env].startswith("https://"):
+        sys.exit(f"site settings: the vault's {setting} for environment {env} is not an https address")
+    return found[env]
+
+
+def vault_values(env):
+    values = {}
+    for setting, reference in VAULT_VALUES.items():
+        read = subprocess.run(["op", "read", reference], capture_output=True, text=True)
+        if read.returncode != 0:
+            sys.exit(f"site settings: cannot read the vault item for {setting}")
+        values[setting] = line_for(env, read.stdout, setting)
+    return values
+
+
+def overlay(settings, values):
+    for setting, value in values.items():
+        if "/" in setting:
+            group, name = setting.split("/", 1)
+            settings.setdefault(group, {})[name] = value
+        else:
+            settings[setting] = value
+    return settings
+
+
+def copy_from_vault(env):
+    """Write the vault's values into Parameter Store under the environment's path, at publish."""
+    import boto3
+    key = json.loads(subprocess.run(["op", "read", AWS_KEY], capture_output=True, text=True, check=True).stdout)
+    ssm = boto3.Session(aws_access_key_id=key["access_key_id"], aws_secret_access_key=key["credential"],
+                        region_name=key.get("region", "us-east-1")).client("ssm")
+    values = vault_values(env)
+    for setting, value in values.items():
+        ssm.put_parameter(Name=f"{PREFIX}/{env}/{setting}", Value=value, Type="String", Tier="Standard", Overwrite=True)
+    return values
+
+
 def load(env):
     source = os.environ.get("SITE_SETTINGS_FILE")
     settings = json.loads(open(source).read()).get(env) if source else from_parameter_store(env)
     if not settings:
         sys.exit(f"site settings: no settings for environment {env} under {PREFIX}/{env}/")
+    if not source:
+        overlay(settings, vault_values(env))
     return check(env, settings)
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--copy-from-vault":
+        for setting, value in copy_from_vault(sys.argv[2]).items():
+            print(f"copied from the vault: {setting} for {sys.argv[2]}")
+        sys.exit(0)
     if len(sys.argv) != 3:
         sys.exit("site_settings.py: name the environment and the setting")
     value = load(sys.argv[1]).get(sys.argv[2])
