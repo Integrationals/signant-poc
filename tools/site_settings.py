@@ -23,7 +23,8 @@ import json, os, subprocess, sys
 PREFIX = "/signant/site"
 REQUIRED = ("sisu", "repo", "data")
 AWS_KEY = "op://Agentic Workstation/claude-ws AWS Key/claude-ws-aws-key.json"
-VAULT_VALUES = {"hex/dashboard": "op://Agentic Workstation/Hex Dashboard URLs/notesPlain"}
+# The vault item "Hex Clinical Trial APP URLs", named by its vault id so a renamed title cannot break the build
+VAULT_VALUES = {"hex/dashboard": "op://Agentic Workstation/niz5dtwi7nucy37dqckp2seije/notesPlain"}
 
 
 def nest(env, params):

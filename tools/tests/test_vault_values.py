@@ -1,5 +1,5 @@
 """Settings whose values are held in the vault (task 2370, Sisu one function; Ray, 2026-12-08 14:13 to 14:16 ET): the
-Hex dashboard's URL per environment comes from a vault item of lines "<environment> <url>", read over Parameter
+Hex dashboard's URL per environment comes from the vault item Hex Clinical Trial APP URLs of lines "<environment> <url>", read over Parameter
 Store's copy, and a publish copies it into Parameter Store. No URL is held in code."""
 import pathlib, sys, unittest
 from types import SimpleNamespace
