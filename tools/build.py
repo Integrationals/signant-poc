@@ -153,14 +153,27 @@ def trial_map():
     return t
 
 
-# The dashboard: the Hex app "Signant trial dashboard", shared to anyone with the link, App only; framed as the reference's
-# (k111ki802, design D-9), 960 wide in a full-width wrapper. Its address ends in latest, so republishing reaches the site.
-HEX_APP = "https://app.hex.tech/01a24dac-5ea1-702e-ac15-6ee502f7c30b/app/01a24dcd-8940-72a9-99b5-c236d1dea083/latest?embedded=true"
-# The app reports its height whenever it changes; its origin arrives as null (Hex sandboxes it), so the message is checked by
-# its type and a sane range (the Hex session, task 2307 comment 2287).
+# Hex apps: the site deals with each app's URL, never the app (Ray, 2026-12-07 20:17 to 20:19 ET). Each environment's
+# settings map an app's name to its URL ("hex" in tools/environments.json); a page embeds an app by name, framed as the
+# reference's (k111ki802, design D-9), 960 wide in a full-width wrapper. A URL ending in latest reaches republished versions.
+# Each app reports its height whenever it changes; its origin arrives as null (Hex sandboxes it), so the message is checked
+# by its type and a sane range (the Hex session, task 2307 comment 2287), and sized on the frame it came from, or on the
+# page's only Hex frame when the message's window cannot be matched to one.
 HEIGHT_LISTENER = ('<script>window.addEventListener("message",function(e){var d=e.data;if(!d||d.type!=="signant-hex-height")return;'
-                   'var h=Number(d.height);if(!isFinite(h)||h<200||h>8000)return;var f=document.querySelector(".hex-embed iframe");'
+                   'var h=Number(d.height);if(!isFinite(h)||h<200||h>8000)return;var fs=document.querySelectorAll(".hex-embed iframe"),f=null;'
+                   'fs.forEach(function(x){if(x.contentWindow===e.source)f=x;});if(!f&&fs.length===1)f=fs[0];'
                    'if(f)f.style.height=Math.ceil(h+24)+"px";});</script>')
+
+
+def hex_embed(env, name, title):
+    """The frame of the Hex app this environment's settings name; a page naming an app its environment lacks stops the build."""
+    apps = ENVIRONMENTS[env].get("hex", {})
+    if name not in apps:
+        sys.exit(f"build.py: environment {env} sets no Hex app named {name} (tools/environments.json, hex)")
+    return (f'<div class="hex-embed"><iframe title="{html.escape(title)}" src="{html.escape(apps[name])}" data-hex="{html.escape(name)}" '
+            f'loading="lazy"></iframe></div>')
+
+
 # Line-art icons in mint and teal, Signant's card move 3 (branding kit, knowledge 122 item 874). Drawn for this site; 44 by 44.
 ICON_PATHS = {
     "person": '<circle class="fl" cx="30" cy="14" r="9"/><circle class="st" cx="22" cy="15" r="7"/><path class="st" d="M8 38c1.5-8 7-12 14-12s12.5 4 14 12"/>',
@@ -197,15 +210,17 @@ REVEAL = ('<script>(function(){var e=document.querySelectorAll(".reveal");if(!("
           'e.forEach(function(x){o.observe(x)})})();</script>')
 
 
-HOME = ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:0 0 30px}.facts h3{margin:0 0 6px}.facts p{margin:0;font-size:16px;line-height:1.55}.hex-embed{width:100%}'
-        '.hex-embed iframe{display:block;width:100%;max-width:960px;height:900px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
-        '.next{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:28px 0 0}.next h3{margin:0 0 6px}.next p{margin:0 0 12px;font-size:16px}</style>'
-        '<div class="facts">'
-        '<div class="brand-card reveal">' + icon("trials") + '<h3>Two public trials</h3><p>From ImmPort, the public immunology data repository: a skin patch for peanut allergy, and a drug for Sjögren\'s syndrome.</p></div>'
-        '<div class="brand-card reveal">' + icon("grid") + '<h3>One universal model</h3><p>Both trials integrated once, so a subject, a visit or a test means the same thing in every trial.</p></div>'
-        '<div class="brand-card reveal">' + icon("chart") + '<h3>Every figure defined once</h3><p>As a metric. The dashboard below and Sisu read only those metrics, so they always agree.</p></div></div>'
-        '<p class="home-intro">The dashboard has three views, Did it work?, Who responds? and Running the trials, a switch between the two trials, and every bar opens on the people behind it.</p>'
-        f'<h2 id="dashboard" style="margin-top:8px;scroll-margin-top:90px">The dashboard</h2><div class="hex-embed"><iframe title="Signant trial dashboard, a Hex app" src="{HEX_APP}" loading="lazy"></iframe></div>' + HEIGHT_LISTENER)
+def home(env):
+    return ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:0 0 30px}.facts h3{margin:0 0 6px}.facts p{margin:0;font-size:16px;line-height:1.55}.hex-embed{width:100%}'
+            '.hex-embed iframe{display:block;width:100%;max-width:960px;height:900px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
+            '.next{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:28px 0 0}.next h3{margin:0 0 6px}.next p{margin:0 0 12px;font-size:16px}</style>'
+            '<div class="facts">'
+            '<div class="brand-card reveal">' + icon("trials") + '<h3>Two public trials</h3><p>From ImmPort, the public immunology data repository: a skin patch for peanut allergy, and a drug for Sjögren\'s syndrome.</p></div>'
+            '<div class="brand-card reveal">' + icon("grid") + '<h3>One universal model</h3><p>Both trials integrated once, so a subject, a visit or a test means the same thing in every trial.</p></div>'
+            '<div class="brand-card reveal">' + icon("chart") + '<h3>Every figure defined once</h3><p>As a metric. The dashboard below and Sisu read only those metrics, so they always agree.</p></div></div>'
+            '<p class="home-intro">The dashboard has three views, Did it work?, Who responds? and Running the trials, a switch between the two trials, and every bar opens on the people behind it.</p>'
+            '<h2 id="dashboard" style="margin-top:8px;scroll-margin-top:90px">The dashboard</h2>'
+            + hex_embed(env, "dashboard", "Signant trial dashboard, a Hex app") + HEIGHT_LISTENER)
 
 
 def digest_diagram(views):
@@ -600,7 +615,7 @@ def page(env, name, title, lead, soon):
     body = f'<div class="soon">{html.escape(soon)} Coming next.</div>'
     heading = f"<h1>{title}</h1>"
     if name == "index.html":
-        body = HOME
+        body = home(env)
     if name == "platform.html":
         body = platform()
     if name == "business.html":

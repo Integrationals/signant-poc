@@ -1,3 +1,5 @@
-{"dev": {"sisu": "https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx.lambda-url.us-east-1.on.aws/", "repo": "signant-poc-dev", "data": "QA"},
- "qa":  {"sisu": "https://b45biqx4cmitgeojx62sldsalq0jgtgo.lambda-url.us-east-1.on.aws/", "repo": "signant-poc-qa", "data": "QA"},
- "prod": {"sisu": "https://a7qex6q56ko3mitthiooiroq5u0inaib.lambda-url.us-east-1.on.aws/", "repo": "signant-poc-prod", "data": "QA"}}
+{
+ "dev": {"sisu": "https://opl5r7jxcqlae7pdaectyq5tvy0nfeyx.lambda-url.us-east-1.on.aws/", "repo": "signant-poc-dev", "data": "QA", "hex": {"dashboard": "https://app.hex.tech/01a24dac-5ea1-702e-ac15-6ee502f7c30b/app/01a24dcd-8940-72a9-99b5-c236d1dea083/latest?embedded=true"}},
+ "qa": {"sisu": "https://b45biqx4cmitgeojx62sldsalq0jgtgo.lambda-url.us-east-1.on.aws/", "repo": "signant-poc-qa", "data": "QA", "hex": {"dashboard": "https://app.hex.tech/01a24dac-5ea1-702e-ac15-6ee502f7c30b/app/01a24dcd-8940-72a9-99b5-c236d1dea083/latest?embedded=true"}},
+ "prod": {"sisu": "https://a7qex6q56ko3mitthiooiroq5u0inaib.lambda-url.us-east-1.on.aws/", "repo": "signant-poc-prod", "data": "QA", "hex": {"dashboard": "https://app.hex.tech/01a24dac-5ea1-702e-ac15-6ee502f7c30b/app/01a24dcd-8940-72a9-99b5-c236d1dea083/latest?embedded=true"}}
+}
