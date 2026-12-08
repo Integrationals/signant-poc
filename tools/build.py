@@ -11,7 +11,7 @@ import hashlib, html, json, os, pathlib, re, shutil, sys, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENVIRONMENTS = json.loads((ROOT / "tools" / "environments.json").read_text())
-USAGE = "build.py: name the environment: --env dev or qa, and the folder: --out DIR"
+USAGE = "build.py: name the environment: --env dev, qa or prod, and the folder: --out DIR"
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@700'
          '&family=Source+Sans+3:wght@400;600&family=Roboto:wght@700&display=swap">')

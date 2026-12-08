@@ -14,9 +14,33 @@ class EnvironmentTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("name the environment", result.stderr)
 
-    def test_build_refuses_production(self):
-        result = run(sys.executable, "tools/build.py", "--env", "prod", "--out", tempfile.mkdtemp())
+    def test_build_refuses_an_unknown_environment(self):
+        # Production is an environment since task 2363; any other name is refused.
+        result = run(sys.executable, "tools/build.py", "--env", "staging", "--out", tempfile.mkdtemp())
         self.assertNotEqual(result.returncode, 0)
+
+    def test_prod_build_calls_prod_sisu(self):
+        # Task 2363: production's Ask Sisu calls production's own Sisu (task 2367), never dev's or QA's.
+        out = pathlib.Path(tempfile.mkdtemp())
+        result = run(sys.executable, "tools/build.py", "--env", "prod", "--out", str(out))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        ask = (out / "ask.html").read_text()
+        self.assertIn('data-url="https://a7qex6q56ko3mitthiooiroq5u0inaib', ask)
+        self.assertIn('data-env="prod"', ask)
+
+    def test_publish_takes_prod_and_its_own_repository(self):
+        # The publisher accepts prod and names signant-poc-prod. git and the Pilot reader are stand-ins that only fail,
+        # so the run stops at the Pilot fetch and can never clone or push.
+        stubs = pathlib.Path(tempfile.mkdtemp())
+        (stubs / "git").write_text("#!/bin/sh\nexit 1\n")
+        (stubs / "git").chmod(0o755)
+        env = {**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}", "PILOT_READER": "false",
+               "PILOT_COPIES": str(stubs / "copies")}
+        result = subprocess.run(["sh", "tools/publish.sh", "--env", "prod", "--dry-run"], cwd=ROOT, env=env,
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 2, result.stderr)
+        self.assertNotIn("name the environment", result.stderr)
+        self.assertIn("REPO=signant-poc-prod", (ROOT / "tools" / "publish.sh").read_text())
 
     def test_dev_build_has_every_page_and_dev_sisu(self):
         out = pathlib.Path(tempfile.mkdtemp())
@@ -106,7 +130,7 @@ class EnvironmentTests(unittest.TestCase):
         self.assertIn('data-env="qa"', ask)
 
     def test_publish_refuses_without_an_environment(self):
-        for args in ([], ["--env", "prod"]):
+        for args in ([], ["--env", "staging"]):
             result = run("sh", "tools/publish.sh", *args)
             self.assertEqual(result.returncode, 2)
 
