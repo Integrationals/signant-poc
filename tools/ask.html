@@ -95,7 +95,7 @@ async function ask(text){
  var iv=setInterval(step,2200);step();
  send.disabled=true;
  for(var attempt=0;attempt<3;attempt++){
-  try{var r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream'},body:JSON.stringify({access_code:c,messages:history})});
+  try{var r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream'},body:JSON.stringify({access_code:c,environment:chat.dataset.env,messages:history})});
    var ct=r.headers.get('content-type')||'';
    if(r.ok&&ct.indexOf('text/event-stream')!==-1){await stream(r,t);break;}
    var b=await r.json().catch(function(){return{error:'upstream'};});
