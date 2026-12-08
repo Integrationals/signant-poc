@@ -11,7 +11,7 @@ import hashlib, html, json, os, pathlib, re, shutil, sys, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENVIRONMENTS = json.loads((ROOT / "tools" / "environments.json").read_text())
-USAGE = "build.py: name the environment: --env dev or qa, and the folder: --out DIR"
+USAGE = "build.py: name the environment: --env dev, qa or prod, and the folder: --out DIR"
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@700'
          '&family=Source+Sans+3:wght@400;600&family=Roboto:wght@700&display=swap">')
@@ -34,7 +34,7 @@ PAGES = [
      "Sisu, this proof of concept's research agent, answers questions about the two trials in your own words. Every number comes from a query on the trials' defined metrics, the same ones the dashboard reads.",
      "Sisu's conversation."),
     ("release-answers.html", "EvidentAI v2026.12.1 Release <mark>Answers</mark>",
-     "Twenty-four questions this release answers, each a prompt you can put to Sisu with the answer to expect. Each expected answer gives the date it was read and the environment, QA, the copy of the data this site reads.",
+     "Twenty-four questions this release answers, each a prompt you can put to Sisu with the answer to expect. Each expected answer gives the date it was read and the environment it was read on, QA; this site reads {DATA}.",
      "The Release Answers."),
     ("build-log.html", "How it was <mark>built</mark>",
      "The work, in the order it was done.",
@@ -87,8 +87,10 @@ def inline(s):
     return re.sub(r"\*(.+?)\*", r"<i>\1</i>", s)
 
 
-def release_answers():
-    """The Release Answers page: the words record's consumer text in the site's look; each prompt opens in Ask Sisu."""
+def release_answers(env):
+    """The Release Answers page: the words record's consumer text in the site's look; each prompt opens in Ask Sisu.
+    The data this site reads is its environment's setting "data", never named in code (task 2363)."""
+    data = html.escape(ENVIRONMENTS[env]["data"])
     text = (SOURCES / "k130ki975.md").read_text()
     text = text[text.index("\n---\n") + 5:text.index("Provenance, outside the consumer text")]
     sections = {m.group(1): m.group(2).strip() for m in re.finditer(r"^#{2,3} (.+?)\n(.*?)(?=^#{2,3} |\Z)", text, re.S | re.M)}
@@ -126,7 +128,7 @@ def release_answers():
            ".ra-sect{display:grid;gap:18px;margin:40px 0 0}.ra-sect h2{margin:0 0 10px;font-size:24px}.ra-sect ul{margin:0;padding-left:20px}.ra-sect li{margin:0 0 6px;line-height:1.6}.ra-sect p{line-height:1.65}</style>")
     return (css + f'<div class="ra-intro"><p>{inline(sections["For Signant Health"])}</p></div>'
             + '<div class="ra-terms"><span class="ra-tag">The terms used here</span>' + "".join(f"<p>{inline(x)}</p>" for x in terms.split("\n\n") if x.strip()) + '</div>'
-            + warm("Every expected answer was read from <mark>QA</mark>, the same copy of the data the dashboard and Sisu read.")
+            + warm(f"Every expected answer was read from <mark>QA</mark>; the dashboard and Sisu on this site read <mark>{data}</mark>.")
             + f'<h2>Prompts you can run</h2><div class="ra-grid">{cards}</div>'
             f'<div class="ra-sect"><div class="brand-card reveal">{icon("lens")}<h2>What you should know</h2>{bullets(sections["What you should know"])}</div>'
             f'<div class="brand-card reveal">{icon("book")}<h2>Technical section</h2>{bullets(sections["Technical section"])}</div>'
@@ -151,14 +153,27 @@ def trial_map():
     return t
 
 
-# The dashboard: the Hex app "Signant trial dashboard", shared to anyone with the link, App only; framed as the reference's
-# (k111ki802, design D-9), 960 wide in a full-width wrapper. Its address ends in latest, so republishing reaches the site.
-HEX_APP = "https://app.hex.tech/01a24dac-5ea1-702e-ac15-6ee502f7c30b/app/01a24dcd-8940-72a9-99b5-c236d1dea083/latest?embedded=true"
-# The app reports its height whenever it changes; its origin arrives as null (Hex sandboxes it), so the message is checked by
-# its type and a sane range (the Hex session, task 2307 comment 2287).
+# Hex apps: the site deals with each app's URL, never the app (Ray, 2026-12-07 20:17 to 20:19 ET). Each environment's
+# settings map an app's name to its URL ("hex" in tools/environments.json); a page embeds an app by name, framed as the
+# reference's (k111ki802, design D-9), 960 wide in a full-width wrapper. A URL ending in latest reaches republished versions.
+# Each app reports its height whenever it changes; its origin arrives as null (Hex sandboxes it), so the message is checked
+# by its type and a sane range (the Hex session, task 2307 comment 2287), and sized on the frame it came from, or on the
+# page's only Hex frame when the message's window cannot be matched to one.
 HEIGHT_LISTENER = ('<script>window.addEventListener("message",function(e){var d=e.data;if(!d||d.type!=="signant-hex-height")return;'
-                   'var h=Number(d.height);if(!isFinite(h)||h<200||h>8000)return;var f=document.querySelector(".hex-embed iframe");'
+                   'var h=Number(d.height);if(!isFinite(h)||h<200||h>8000)return;var fs=document.querySelectorAll(".hex-embed iframe"),f=null;'
+                   'fs.forEach(function(x){if(x.contentWindow===e.source)f=x;});if(!f&&fs.length===1)f=fs[0];'
                    'if(f)f.style.height=Math.ceil(h+24)+"px";});</script>')
+
+
+def hex_embed(env, name, title):
+    """The frame of the Hex app this environment's settings name; a page naming an app its environment lacks stops the build."""
+    apps = ENVIRONMENTS[env].get("hex", {})
+    if name not in apps:
+        sys.exit(f"build.py: environment {env} sets no Hex app named {name} (tools/environments.json, hex)")
+    return (f'<div class="hex-embed"><iframe title="{html.escape(title)}" src="{html.escape(apps[name])}" data-hex="{html.escape(name)}" '
+            f'loading="lazy"></iframe></div>')
+
+
 # Line-art icons in mint and teal, Signant's card move 3 (branding kit, knowledge 122 item 874). Drawn for this site; 44 by 44.
 ICON_PATHS = {
     "person": '<circle class="fl" cx="30" cy="14" r="9"/><circle class="st" cx="22" cy="15" r="7"/><path class="st" d="M8 38c1.5-8 7-12 14-12s12.5 4 14 12"/>',
@@ -195,15 +210,17 @@ REVEAL = ('<script>(function(){var e=document.querySelectorAll(".reveal");if(!("
           'e.forEach(function(x){o.observe(x)})})();</script>')
 
 
-HOME = ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:0 0 30px}.facts h3{margin:0 0 6px}.facts p{margin:0;font-size:16px;line-height:1.55}.hex-embed{width:100%}'
-        '.hex-embed iframe{display:block;width:100%;max-width:960px;height:900px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
-        '.next{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:28px 0 0}.next h3{margin:0 0 6px}.next p{margin:0 0 12px;font-size:16px}</style>'
-        '<div class="facts">'
-        '<div class="brand-card reveal">' + icon("trials") + '<h3>Two public trials</h3><p>From ImmPort, the public immunology data repository: a skin patch for peanut allergy, and a drug for Sjögren\'s syndrome.</p></div>'
-        '<div class="brand-card reveal">' + icon("grid") + '<h3>One universal model</h3><p>Both trials integrated once, so a subject, a visit or a test means the same thing in every trial.</p></div>'
-        '<div class="brand-card reveal">' + icon("chart") + '<h3>Every figure defined once</h3><p>As a metric. The dashboard below and Sisu read only those metrics, so they always agree.</p></div></div>'
-        '<p class="home-intro">The dashboard has three views, Did it work?, Who responds? and Running the trials, a switch between the two trials, and every bar opens on the people behind it.</p>'
-        f'<h2 id="dashboard" style="margin-top:8px;scroll-margin-top:90px">The dashboard</h2><div class="hex-embed"><iframe title="Signant trial dashboard, a Hex app" src="{HEX_APP}" loading="lazy"></iframe></div>' + HEIGHT_LISTENER)
+def home(env):
+    return ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:0 0 30px}.facts h3{margin:0 0 6px}.facts p{margin:0;font-size:16px;line-height:1.55}.hex-embed{width:100%}'
+            '.hex-embed iframe{display:block;width:100%;max-width:960px;height:900px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
+            '.next{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:28px 0 0}.next h3{margin:0 0 6px}.next p{margin:0 0 12px;font-size:16px}</style>'
+            '<div class="facts">'
+            '<div class="brand-card reveal">' + icon("trials") + '<h3>Two public trials</h3><p>From ImmPort, the public immunology data repository: a skin patch for peanut allergy, and a drug for Sjögren\'s syndrome.</p></div>'
+            '<div class="brand-card reveal">' + icon("grid") + '<h3>One universal model</h3><p>Both trials integrated once, so a subject, a visit or a test means the same thing in every trial.</p></div>'
+            '<div class="brand-card reveal">' + icon("chart") + '<h3>Every figure defined once</h3><p>As a metric. The dashboard below and Sisu read only those metrics, so they always agree.</p></div></div>'
+            '<p class="home-intro">The dashboard has three views, Did it work?, Who responds? and Running the trials, a switch between the two trials, and every bar opens on the people behind it.</p>'
+            '<h2 id="dashboard" style="margin-top:8px;scroll-margin-top:90px">The dashboard</h2>'
+            + hex_embed(env, "dashboard", "Signant trial dashboard, a Hex app") + HEIGHT_LISTENER)
 
 
 def digest_diagram(views):
@@ -371,8 +388,10 @@ def documents():
 
 
 
-def build_log():
-    """The Build Log: how the proof of concept was built and proven, from the certified documents (site page, after DV Digest's)."""
+def build_log(env):
+    """The Build Log: how the proof of concept was built and proven, from the certified documents (site page, after DV Digest's).
+    The data this site reads is its environment's setting "data", never named in code (task 2363)."""
+    data = html.escape(ENVIRONMENTS[env]["data"])
     def table(head, rows):
         return ('<div class="tw"><table><thead><tr>' + "".join(f"<th>{h}</th>" for h in head) + "</tr></thead><tbody>"
                 + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table></div>")
@@ -401,7 +420,7 @@ def build_log():
         "the metrics defined once in the dbt Semantic Layer, and every metric is checked against an independent count from the data.</p>",
         table(["#", "What", "Evidence"], [
             ["1", "Landing", "249 tables loaded as published; each table's rows reconciled against the file it came from"],
-            ["2", "Integration layer", "30 tables in the universal model, certified in two pieces of work on QA, the copy of the data this site reads; no test failed"],
+            ["2", "Integration layer", f"30 tables in the universal model, certified in two pieces of work on QA, where every release is certified; no test failed; this site reads {data}"],
             ["3", "Marts and metrics", "20 tables and 57 metrics; certified on the QA copy, 566 of 566 tests passed"],
             ["4", "Accuracy", "Every metric computed two ways, through the Semantic Layer and from the integration tables directly, with no difference"],
             ["5", "Answers", 'The 24 questions of the <a href="release-answers.html">Release Answers</a>, each asked of Sisu before release'],
@@ -437,7 +456,7 @@ def build_log():
         "and, for the metrics, accuracy. Each metric is computed twice, once by the Semantic Layer's own SQL and once from its business definition over the integration tables, "
         "written without copying the mart, and the two must agree row for row.</p>",
         "<p>A piece of work is done when it is certified on QA: built from a clean copy of the code by QA's own identity, on QA's own copy of the data, "
-        "with each table's expected row count declared before the build and checked after it. QA is the copy this site and the dashboard read.</p>",
+        "with each table's expected row count declared before the build and checked after it. " f"This site and its dashboard read {data}.</p>",
         "<h2>4. How we deliver</h2>",
         "<p>Claude, an AI agent, did the engineering and wrote the documents. Ray Serrano made every decision, and each one is quoted with its time in the documents themselves. "
         "A design is agreed before its test plan, and the test plan before the code. "
@@ -596,7 +615,7 @@ def page(env, name, title, lead, soon):
     body = f'<div class="soon">{html.escape(soon)} Coming next.</div>'
     heading = f"<h1>{title}</h1>"
     if name == "index.html":
-        body = HOME
+        body = home(env)
     if name == "platform.html":
         body = platform()
     if name == "business.html":
@@ -611,18 +630,18 @@ def page(env, name, title, lead, soon):
     if name == "documents.html":
         body = documents()
     if name == "release-answers.html":
-        body = release_answers()
+        body = release_answers(env)
     if name == "next-steps.html":
         body = next_steps()
     if name == "model.html":
         body = model_page()
     if name == "build-log.html":
-        body = build_log()
+        body = build_log(env)
     if name == "ask.html":
         body = ask_body(env)
         face = sisu_face(84, "sb").replace('class="sisu"', 'class="sisu band-face"', 1)
         heading = f'<div class="band-title">{face}<h1>{title}</h1></div>'
-    band = f'<section class="page-band"><div class="in">{heading}<p class="lead">{html.escape(lead)}</p></div></section>'
+    band = f'<section class="page-band"><div class="in">{heading}<p class="lead">{html.escape(lead.replace("{DATA}", ENVIRONMENTS[env]["data"]))}</p></div></section>'
     if name == "index.html":
         band = hero()
     return f"""<!DOCTYPE html>

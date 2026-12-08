@@ -1,5 +1,5 @@
 """The builder and the publisher take an environment and refuse to run without one (WE-2307 design D-4)."""
-import os, pathlib, shutil, subprocess, sys, tempfile, unittest
+import os, pathlib, shutil, subprocess, sys, tempfile, unittest, unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -14,9 +14,33 @@ class EnvironmentTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("name the environment", result.stderr)
 
-    def test_build_refuses_production(self):
-        result = run(sys.executable, "tools/build.py", "--env", "prod", "--out", tempfile.mkdtemp())
+    def test_build_refuses_an_unknown_environment(self):
+        # Production is an environment since task 2363; any other name is refused.
+        result = run(sys.executable, "tools/build.py", "--env", "staging", "--out", tempfile.mkdtemp())
         self.assertNotEqual(result.returncode, 0)
+
+    def test_prod_build_calls_prod_sisu(self):
+        # Task 2363: production's Ask Sisu calls production's own Sisu (task 2367), never dev's or QA's.
+        out = pathlib.Path(tempfile.mkdtemp())
+        result = run(sys.executable, "tools/build.py", "--env", "prod", "--out", str(out))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        ask = (out / "ask.html").read_text()
+        self.assertIn('data-url="https://a7qex6q56ko3mitthiooiroq5u0inaib', ask)
+        self.assertIn('data-env="prod"', ask)
+
+    def test_publish_takes_prod_and_its_own_repository(self):
+        # The publisher accepts prod and names signant-poc-prod. git and the Pilot reader are stand-ins that only fail,
+        # so the run stops at the Pilot fetch and can never clone or push.
+        stubs = pathlib.Path(tempfile.mkdtemp())
+        (stubs / "git").write_text("#!/bin/sh\nexit 1\n")
+        (stubs / "git").chmod(0o755)
+        env = {**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}", "PILOT_READER": "false",
+               "PILOT_COPIES": str(stubs / "copies")}
+        result = subprocess.run(["sh", "tools/publish.sh", "--env", "prod", "--dry-run"], cwd=ROOT, env=env,
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 2, result.stderr)
+        self.assertNotIn("name the environment", result.stderr)
+        self.assertIn("REPO=signant-poc-prod", (ROOT / "tools" / "publish.sh").read_text())
 
     def test_dev_build_has_every_page_and_dev_sisu(self):
         out = pathlib.Path(tempfile.mkdtemp())
@@ -97,6 +121,48 @@ class EnvironmentTests(unittest.TestCase):
         result = run("python3.11", "-c", "import ast,sys; ast.parse(open('tools/build.py').read())")
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_the_data_a_site_reads_comes_from_its_settings(self):
+        # Task 2363 (Ray, 2026-12-07 19:41 ET): no sentence names the data a site reads in code; each environment's
+        # setting "data" says it, and the switch to production changes the setting, not the code.
+        import json
+        settings = json.loads((ROOT / "tools" / "environments.json").read_text())
+        source = (ROOT / "tools" / "build.py").read_text()
+        for fixed in ("the copy of the data this site reads", "QA is the copy this site", "the same copy of the data the dashboard and Sisu read"):
+            self.assertNotIn(fixed, source)
+        for env in ("dev", "qa", "prod"):
+            data = settings[env]["data"]
+            out = pathlib.Path(tempfile.mkdtemp())
+            result = run(sys.executable, "tools/build.py", "--env", env, "--out", str(out))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"this site reads {data}", (out / "release-answers.html").read_text())
+            self.assertIn(f"read <mark>{data}</mark>", (out / "release-answers.html").read_text())
+            log = (out / "build-log.html").read_text()
+            self.assertIn(f"this site reads {data}", log)
+            self.assertIn(f"This site and its dashboard read {data}", log)
+
+    def test_hex_apps_come_from_each_environments_settings(self):
+        # Task 2363 (Ray, 2026-12-07 20:17 to 20:19 ET): the site deals with Hex apps' URLs, never the apps. Each
+        # environment's settings map an app's name to its URL; a page embeds an app by name; no URL is in the code.
+        import json
+        settings = json.loads((ROOT / "tools" / "environments.json").read_text())
+        self.assertNotIn("https://app.hex.tech/", (ROOT / "tools" / "build.py").read_text())
+        for env in ("dev", "qa", "prod"):
+            self.assertIn("dashboard", settings[env]["hex"])
+            out = pathlib.Path(tempfile.mkdtemp())
+            result = run(sys.executable, "tools/build.py", "--env", env, "--out", str(out))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            home = (out / "index.html").read_text()
+            self.assertIn(f'src="{settings[env]["hex"]["dashboard"]}"', home)
+            self.assertIn('data-hex="dashboard"', home)
+
+    def test_a_page_naming_an_app_its_environment_lacks_is_refused(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import build
+        with unittest.mock.patch.dict(build.ENVIRONMENTS, {"qa": {**build.ENVIRONMENTS["qa"], "hex": {}}}):
+            with self.assertRaises(SystemExit) as stop:
+                build.hex_embed("qa", "dashboard", "Signant trial dashboard")
+        self.assertIn("dashboard", str(stop.exception))
+
     def test_qa_build_calls_qa_sisu(self):
         out = pathlib.Path(tempfile.mkdtemp())
         result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))
@@ -106,7 +172,7 @@ class EnvironmentTests(unittest.TestCase):
         self.assertIn('data-env="qa"', ask)
 
     def test_publish_refuses_without_an_environment(self):
-        for args in ([], ["--env", "prod"]):
+        for args in ([], ["--env", "staging"]):
             result = run("sh", "tools/publish.sh", *args)
             self.assertEqual(result.returncode, 2)
 
