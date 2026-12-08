@@ -43,12 +43,10 @@ def check(env, settings):
 
 def from_parameter_store(env):
     import boto3
-    if os.environ.get("AWS_ACCESS_KEY_ID"):
-        session = boto3.Session(region_name=os.environ.get("AWS_DEFAULT_REGION", "us-east-1"))
-    else:
-        key = json.loads(subprocess.run(["op", "read", AWS_KEY], capture_output=True, text=True, check=True).stdout)
-        session = boto3.Session(aws_access_key_id=key["access_key_id"], aws_secret_access_key=key["credential"],
-                                region_name=key.get("region", "us-east-1"))
+    # Always the claude-ws key from the vault: a shell's own AWS variables may belong to something else.
+    key = json.loads(subprocess.run(["op", "read", AWS_KEY], capture_output=True, text=True, check=True).stdout)
+    session = boto3.Session(aws_access_key_id=key["access_key_id"], aws_secret_access_key=key["credential"],
+                            region_name=key.get("region", "us-east-1"))
     params = []
     for page in session.client("ssm").get_paginator("get_parameters_by_path").paginate(Path=f"{PREFIX}/{env}/", Recursive=True):
         params += page["Parameters"]

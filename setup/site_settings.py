@@ -16,9 +16,8 @@ ALLOWED = {"sisu", "repo", "data"}
 
 
 def client():
-    import boto3, json, os, subprocess
-    if os.environ.get("AWS_ACCESS_KEY_ID"):
-        return boto3.Session(region_name=os.environ.get("AWS_DEFAULT_REGION", "us-east-1")).client("ssm")
+    import boto3, json, subprocess
+    # Always the claude-ws key from the vault: a shell's own AWS variables may belong to something else.
     key = json.loads(subprocess.run(["op", "read", site_settings.AWS_KEY], capture_output=True, text=True, check=True).stdout)
     return boto3.Session(aws_access_key_id=key["access_key_id"], aws_secret_access_key=key["credential"],
                          region_name=key.get("region", "us-east-1")).client("ssm")
