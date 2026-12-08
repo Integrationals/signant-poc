@@ -172,6 +172,16 @@ class EnvironmentTests(unittest.TestCase):
         self.assertIn('data-url="https://qa-sisu.example.invalid/', ask)
         self.assertIn('data-env="qa"', ask)
 
+    def test_ask_sends_its_environment_with_every_call(self):
+        # Task 2370, Sisu one function (subtask 2371, Sisu call carries environment): one function serves every site
+        # and refuses a call that names no environment, so the page sends its own, taken from data-env.
+        out = pathlib.Path(tempfile.mkdtemp())
+        result = run(sys.executable, "tools/build.py", "--env", "prod", "--out", str(out))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        ask = (out / "ask.html").read_text()
+        self.assertIn("JSON.stringify({access_code:c,environment:chat.dataset.env,messages:history})", ask)
+        self.assertEqual(ask.count("JSON.stringify({access_code:c"), 1)
+
     def test_publish_refuses_without_an_environment(self):
         for args in ([], ["--env", "staging"]):
             result = run("sh", "tools/publish.sh", *args)
