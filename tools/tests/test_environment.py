@@ -51,11 +51,11 @@ class EnvironmentTests(unittest.TestCase):
                          sorted(["index.html", "business.html", "platform.html", "model.html", "ask.html",
                                  "build-log.html", "documents.html", "next-steps.html", "release-answers.html", "trial-map.html"]))
         self.assertIn("--g:#0b7d93", (out / "trial-map.html").read_text())
-        self.assertEqual(len(list(out.glob("doc-*.html"))), 23)
+        self.assertEqual(len(list(out.glob("doc-*.html"))), 34)   # WE-2380: eleven person documents (v2 design, plan, guide, review, two QA rounds, Release Answers)
         for p in out.glob("doc-*.html"):
             for private in ("mgb11914", "tz463", "op://", "523608012184"):
                 self.assertNotIn(private, p.read_text(), p.name)
-        self.assertEqual((out / "release-answers.html").read_text().count('class="ra-card '), 24)
+        self.assertEqual((out / "release-answers.html").read_text().count('class="ra-card '), 29)   # WE-2380: v2026.12.2's Release Answers
         self.assertIn('data-url="https://dev-sisu.example.invalid/', (out / "ask.html").read_text())
         self.assertIn('src="https://hex.example.invalid/dev-dashboard"', (out / "index.html").read_text())
         self.assertTrue((out / "model" / "integration" / "index.htm").is_file())
@@ -101,7 +101,7 @@ class EnvironmentTests(unittest.TestCase):
         page = (out / "release-answers.html").read_text()
         prompts = [h.unescape(p) for p in re.findall(r'<p class="ra-q">(.*?)</p>', page)]
         hrefs = [h.unescape(x) for x in re.findall(r'href="(ask\.html\?q=[^"]*)"', page)]
-        self.assertEqual(len(prompts), 24)
+        self.assertEqual(len(prompts), 29)
         self.assertEqual(hrefs, ["ask.html?q=" + urllib.parse.quote(p, safe="") for p in prompts])
 
     def test_no_page_carries_a_private_detail(self):
