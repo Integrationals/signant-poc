@@ -277,6 +277,13 @@ DOCS = [  # (knowledge, effort, item, kind, gist), by effort in delivery order (
  (130, "The outcome marts and metrics", 959, "Implementation guide", "Building the marts and metrics, step by step"),
  (130, "The outcome marts and metrics", 960, "Code review", "The review's findings and their fixes"),
  (130, "The outcome marts and metrics", 961, "QA certification", "The QA tests and the verdict"),
+ (138, "The person and demographics", 994, "Source profile", "What ImmPort sends about each person, and the age worked back to a generation"),
+ (138, "The person and demographics", 995, "Design document", "Sex, race and ethnicity and age into the universal model, on published categories"),
+ (138, "The person and demographics", 996, "Test plan", "The person's paths and the test that proves each"),
+ (138, "The person and demographics", 997, "Implementation guide", "Integrating the person, step by step"),
+ (138, "The person and demographics", 1001, "Mart design", "The mart redesigned as one cube of the person, and the five demographic questions"),
+ (138, "The person and demographics", 1002, "Test plan", "The cube's paths and the test that proves each"),
+ (138, "The person and demographics", 1003, "Implementation guide", "Building the cube, step by step"),
  (133, "Sisu, the research agent", 970, "Design document", "Sisu built from DataBP's agent: its persona, evidence and deployment"),
  (133, "Sisu, the research agent", 971, "Test plan", "Sisu's paths and the test that proves each"),
  (133, "Sisu, the research agent", 972, "Implementation guide", "Building and deploying Sisu, step by step"),
@@ -479,8 +486,8 @@ def hero():
     """The home page's hero, in Signant's own moves (uppercase headline on a mint block, translucent cyan circles, pill buttons, the warm dark block), after DataBP's structure: the promise, one real subject's case, and the path every figure takes.
     The case is SUB204640 of the peanut patch trial, read on QA 2026-12-07 (subject_trial_metric) and in the outcomes design's instance model."""
     flow = [("ImmPort", "Two public trials, as published"), ("Snowflake", "249 tables landed, reconciled"),
-            ("Universal model", "30 tables: one meaning for a subject, a visit, a test"), ("Marts", "20 tables, designed from 24 questions"),
-            ("Semantic Layer", "57 metrics, defined once"), ("Hex and Sisu", "The dashboard and the research agent")]
+            ("Universal model", "33 tables: one meaning for a person, a visit, a test"), ("Marts", "One cube of the person and 16 dimensions, from 29 questions"),
+            ("Semantic Layer", "55 metrics, defined once"), ("Hex and Sisu", "The dashboard and the research agent")]
     steps = "".join(f'<li style="--i:{i}"><div class="dot">{i + 1}</div><strong>{a}</strong><span>{b}</span></li>' for i, (a, b) in enumerate(flow))
     face = sisu_face(30, "hb").replace('class="sisu"', 'class="sisu hero-face"', 1)
     css = """<style>
@@ -534,7 +541,7 @@ def hero():
     return (css + '<section class="hero"><div class="circles" aria-hidden="true"><i></i><i></i><i></i></div><div class="in"><div class="hero-grid"><div>'
             '<p class="label">Clinical trial evidence · a proof of concept</p>'
             '<h1>Every trial answer, <mark>traced</mark> to its data</h1>'
-            '<p class="sub">Two public clinical trials in one universal model, and 57 metrics defined once. '
+            '<p class="sub">Two public clinical trials in one universal model, and 55 metrics defined once, each cut by the person&#39;s sex, race and ethnicity, age and generation. '
             'A dashboard and a research agent that always agree, because they read the same definitions.</p>'
             f'<div class="ctas"><a class="brand-btn" href="#dashboard">See the dashboard</a><a class="brand-btn mint" href="ask.html">{face}Ask Sisu</a></div></div>'
             '<aside class="case" aria-label="One subject in the peanut patch trial">'
@@ -572,8 +579,8 @@ def model_page():
             '<button type="button" role="tab" data-src="model/mart/index.htm" aria-selected="false">The marts</button></div>'
             '<a class="brand-btn model-open" href="model/integration/index.htm" target="_blank" rel="noopener">Open full screen</a></div>'
             '<p class="lead-in model-note" data-for="model/integration/index.htm">Pick a submodel or a table in the list on the left; each table shows its columns, keys and descriptions.</p>'
-            '<p class="lead-in model-note" data-for="model/mart/index.htm" hidden>Read from the integration layer and never writing to it: five metric tables, each with its own submodel, and the fifteen dimensions they share. '
-            'The 57 metrics of the Semantic Layer are defined on these tables.</p>'
+            '<p class="lead-in model-note" data-for="model/mart/index.htm" hidden>Read from the integration layer and never writing to it: one table, a cube of the person at four levels (the course in an arm, a stay in a segment, the change on a test, a test result), and its sixteen dimensions, the person among them. '
+            'The 55 metrics of the Semantic Layer are defined on it.</p>'
             '<div class="model-wide" id="model-view" style="scroll-margin-top:110px"><iframe class="model-frame" src="model/integration/index.htm" title="The data model, ER/Studio report"></iframe></div>'
             # One frame for both reports: ER/Studio's reports name their inner frames alike, so two on one page send each other's links to the wrong frame.
             '<script>(function(){var f=document.querySelector(".model-frame"),o=document.querySelector(".model-open"),b=document.querySelectorAll(".model-tabs button");'
