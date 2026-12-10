@@ -291,6 +291,7 @@ DOCS = [  # (knowledge, effort, item, kind, gist), by effort in delivery order (
  (138, "The person and demographics", 1010, "QA certification, first round", "The round that failed on one answer, and why"),
  (138, "The person and demographics", 1011, "QA certification", "The QA tests and the verdict"),
  (138, "The person and demographics", 1012, "Release Answers", "The 29 questions, each with a prompt for Sisu and its expected answer"),
+ (138, "The person and demographics", 1015, "Post-implementation guide", "What was built and how it was checked live"),
  (133, "Sisu, the research agent", 970, "Design document", "Sisu built from DataBP's agent: its persona, evidence and deployment"),
  (133, "Sisu, the research agent", 971, "Test plan", "Sisu's paths and the test that proves each"),
  (133, "Sisu, the research agent", 972, "Implementation guide", "Building and deploying Sisu, step by step"),
