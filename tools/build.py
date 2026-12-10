@@ -602,12 +602,10 @@ def model_page():
 
 
 def next_steps():
-    """Next Steps: the person first, in the wording Ray agreed at 02:50 ET, then the panels, more trials and instinct."""
+    """Next Steps: the person, delivered in v2026.12.2 (Ray's wording, 19:27 ET 2026-12-09), then the panels, more trials and instinct."""
     steps = [
-        ("1", "The person",
-         "This first release keeps personal data out: sex, race, ethnicity and age are landed for every subject but not yet in the model. "
-         "Personal data in clinical trials carries privacy rules, so we'd rather add it as an increment built with Signant, cutting the answers the way your sponsors need: "
-         "who succeeded, who withdrew and who responded, by sex, race, ethnicity and age group. It adds a person dimension at the centre of every metric table."),
+        ("1", "The person, delivered in v2026.12.2",
+         "Sex, race and ethnicity, age and generation, through every layer; every answer can be cut by them."),
         ("2", "More of each trial",
          "The panels planned from the start, each its own increment through the same design, test plan and certification: adverse events, medications, dosing and visits, "
          "from forms both trials already publish and we have already landed."),
