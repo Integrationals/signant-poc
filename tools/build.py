@@ -633,22 +633,27 @@ def model_page():
 
 
 def next_steps():
-    """Next Steps: real time proven, the panels, more trials and instinct; the person, delivered in v2026.12.2, left out (Ray, 06:36 ET 2026-12-10)."""
+    """Next Steps: real time proven, population data through the person (Ray, 1b, 07:23 ET 2026-12-10), the panels, more trials and instinct."""
     steps = [
         ("1", "Real time, proven",
          "One Kafka topic through Snowpipe Streaming into the landing layer, an ODS of dynamic tables, and the merge model under the Semantic Layer, "
          "so a new record shows in Hex and Sisu within about a minute, then gives way to the warehouse's."),
-        ("2", "More of each trial",
+        ("2", "Population data, through the person",
+         "Release 2026.12.2 put each subject's sex, race and ethnicity, age band and generation in the model. Published population figures "
+         "can now join through them, never through a person: food allergy prevalence by race and Hispanic origin from the CDC's National Health "
+         "Interview Survey, peanut allergy at birth by generation, and lymphoma risk in Sjögren's by age decade. Each comes with its source and "
+         "year, read from the source's own table."),
+        ("3", "More of each trial",
          "The panels planned from the start, each its own increment through the same design, test plan and certification: adverse events, medications, dosing and visits, "
          "from forms both trials already publish and we have already landed."),
-        ("3", "More trials, and real ones",
+        ("4", "More trials, and real ones",
          "A third trial enters the same tables through its mapping. Real Signant data brings what public trials leave out: the parties around a subject, "
          "such as an investigator at a site, a sponsor contracting a research organization, or a caregiver reporting outcomes for a patient. The model's party relationships are ready for them."),
-        ("4", "Instinct for the agents",
+        ("5", "Instinct for the agents",
          "A graph added to Pilot, our knowledge base, so that Sisu and the agents that build the platform carry what the work has learned: "
          "how a trial is shaped, which questions follow which, and where the data needs care."),
     ]
-    marks = {"1": "clock", "2": "chart", "3": "trials", "4": "graph"}
+    marks = {"1": "clock", "2": "people", "3": "chart", "4": "trials", "5": "graph"}
     cards = "".join(f'<div class="ns-card reveal"><span class="ns-n">{n}</span>{icon(marks[n])}<h2>{t}</h2><p>{d}</p></div>' for n, t, d in steps)
     css = ("<style>.ns{display:grid;gap:18px;max-width:900px}.ns-card{position:relative;background:#fff;border:1px solid var(--mint);border-radius:12px;"
            "box-shadow:var(--shadow);padding:22px 26px 22px 84px}.ns-card h2{margin:0 0 8px;font-size:24px}.ns-card p{margin:0;line-height:1.65}"
