@@ -51,7 +51,7 @@ class EnvironmentTests(unittest.TestCase):
                          sorted(["index.html", "business.html", "platform.html", "model.html", "ask.html",
                                  "build-log.html", "documents.html", "next-steps.html", "release-answers.html", "trial-map.html"]))
         self.assertIn("--g:#0b7d93", (out / "trial-map.html").read_text())
-        self.assertEqual(len(list(out.glob("doc-*.html"))), 34)   # WE-2380: eleven person documents (v2 design, plan, guide, review, two QA rounds, Release Answers)
+        self.assertEqual(len(list(out.glob("doc-*.html"))), 36)   # WE-2380: twelve person documents and the real-time reference design (k12ki1014)
         for p in out.glob("doc-*.html"):
             for private in ("mgb11914", "tz463", "op://", "523608012184"):
                 self.assertNotIn(private, p.read_text(), p.name)
