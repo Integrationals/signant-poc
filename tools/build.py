@@ -357,6 +357,36 @@ DOC_CSS = (".doc{max-width:1000px;margin:0 auto;line-height:1.65;font-size:17px;
            ".doc svg{max-width:100%;height:auto}.doc-note{background:var(--mint-soft);border-radius:10px;padding:12px 16px;font-size:15px;margin:0 0 24px}")
 
 
+# Diagrams in a document open full screen, to be magnified and moved around (Ray, 2026-12-10 05:09 ET): a Magnify button
+# above each diagram, or a click on it; then zoom in, zoom out, fit, and Close or Escape. The figure is a copy of the same drawing.
+DOC_ZOOM = (
+    "<style>.dz-wrap{position:relative;margin:8px 0 22px}.dz-wrap>svg{cursor:zoom-in}"
+    ".dz-open{font-family:Figtree,sans-serif;font-weight:700;font-size:14px;border:2px solid #000;background:#fff;border-radius:50px;padding:4px 14px;cursor:pointer;margin:0 0 6px}"
+    ".dz{position:fixed;inset:0;z-index:1000;background:#fff;display:flex;flex-direction:column}.dz[hidden]{display:none}"
+    ".dz-bar{display:flex;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}"
+    ".dz-bar button{font-family:Figtree,sans-serif;font-weight:700;font-size:16px;border:2px solid #000;background:#fff;border-radius:50px;padding:6px 16px;cursor:pointer}"
+    ".dz-bar .dz-close{margin-left:auto;background:#000;color:var(--mint)}.dz-pct{min-width:5ch;text-align:center;font-weight:700}"
+    ".dz-view{flex:1;overflow:auto;padding:20px}.dz-view svg{display:block;max-width:none;height:auto}</style>"
+    '<div class="dz" hidden role="dialog" aria-modal="true" aria-label="Diagram, magnified"><div class="dz-bar">'
+    '<button type="button" data-z="out" aria-label="Zoom out">−</button><span class="dz-pct">100%</span>'
+    '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="fit">Fit</button>'
+    '<button type="button" class="dz-close">Close</button></div><div class="dz-view"></div></div>'
+    "<script>(function(){var D=document.querySelector('.dz'),V=D.querySelector('.dz-view'),P=D.querySelector('.dz-pct'),s=1,w=0,svg=null;"
+    "function size(){svg.style.width=(w*s)+'px';P.textContent=Math.round(s*100)+'%'}"
+    "function fit(){s=Math.max(0.25,(V.clientWidth-40)/w);size()}"
+    "function open(src){V.innerHTML='';svg=src.cloneNode(true);svg.removeAttribute('width');svg.removeAttribute('height');"
+    "var vb=(src.getAttribute('viewBox')||'').split(/[ ,]+/);w=+vb[2]||src.getBoundingClientRect().width;V.appendChild(svg);D.hidden=false;"
+    "document.body.style.overflow='hidden';fit();D.querySelector('.dz-close').focus()}"
+    "function close(){D.hidden=true;document.body.style.overflow='';V.innerHTML=''}"
+    "document.querySelectorAll('.doc > svg, .doc > p > svg').forEach(function(g){var b=document.createElement('div');b.className='dz-wrap';"
+    "var k=document.createElement('button');k.type='button';k.className='dz-open';k.textContent='Magnify';g.parentNode.insertBefore(b,g);b.appendChild(k);b.appendChild(g);"
+    "k.addEventListener('click',function(){open(g)});g.addEventListener('click',function(){open(g)})});"
+    "D.querySelector('[data-z=in]').addEventListener('click',function(){s=Math.min(6,s*1.25);size()});"
+    "D.querySelector('[data-z=out]').addEventListener('click',function(){s=Math.max(0.25,s/1.25);size()});"
+    "D.querySelector('[data-z=fit]').addEventListener('click',fit);D.querySelector('.dz-close').addEventListener('click',close);"
+    "document.addEventListener('keydown',function(e){if(!D.hidden&&e.key==='Escape')close()})})();</script>")
+
+
 def render(k, item):
     """A Pilot item's copy as HTML, masked, its own first heading left to the page band."""
     import markdown
@@ -381,7 +411,7 @@ def doc_pages():
         note = (f"{effort}: {kind.lower()}. Built from Pilot, our knowledge base, knowledge {m.group(1)} item {m.group(2)}, as of "
                 f"{m.group(3)} UTC; private details such as addresses, identifiers and accounts are masked here.")
         pages[doc_slug(item)] = (kind + " · " + effort, gist + ".",
-                                 f'<style>{DOC_CSS}</style><div class="doc"><p class="doc-note">{html.escape(note)}</p>{content}</div>')
+                                 f'<style>{DOC_CSS}</style><div class="doc"><p class="doc-note">{html.escape(note)}</p>{content}</div>' + DOC_ZOOM)
     return pages
 
 
