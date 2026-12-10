@@ -42,11 +42,11 @@ PAGES = [
     ("build-log.html", "How it was <mark>built</mark>",
      "The work, in the order it was done.",
      "The build log."),
-    ("documents.html", "The <mark>documents</mark>",
+    ("documents.html", "The <mark>library</mark>",
      "Every agreed design, test plan, guide, review and certification behind the platform, as kept in Pilot.",
-     "The documents, by effort, in delivery order."),
+     "The library, by effort, in delivery order."),
     ("next-steps.html", "What comes <mark>next</mark>",
-     "Where the platform goes from here, starting with the people in the trials.",
+     "Where the platform goes from here.",
      "The next steps."),
 ]
 
@@ -185,6 +185,7 @@ def hex_embed(env, name, title):
 ICON_PATHS = {
     "person": '<circle class="fl" cx="30" cy="14" r="9"/><circle class="st" cx="22" cy="15" r="7"/><path class="st" d="M8 38c1.5-8 7-12 14-12s12.5 4 14 12"/>',
     "people": '<circle class="fl" cx="32" cy="13" r="8"/><circle class="st" cx="16" cy="15" r="6"/><circle class="st" cx="30" cy="17" r="5"/><path class="st" d="M4 37c1.2-7 5.6-10.5 12-10.5S26.8 30 28 37M26 28.5c1.2-.6 2.6-.9 4-.9 5.2 0 8.8 3 10 9.4"/>',
+    "clock": '<circle class="fl" cx="30" cy="13" r="8"/><circle class="st" cx="20" cy="23" r="14"/><path class="st" d="M20 14v9l6 4"/>',
     "chart": '<rect class="fl" x="26" y="8" width="12" height="12" rx="6"/><path class="st" d="M6 38h32M11 34V22M19 34V14M27 34V24M35 34V18"/>',
     "trials": '<circle class="fl" cx="30" cy="30" r="9"/><path class="st" d="M15 6h10M17 6v10L8 34a3 3 0 0 0 2.7 4.3h18.6A3 3 0 0 0 32 34l-9-18V6M12 27h16"/>',
     "graph": '<circle class="fl" cx="30" cy="12" r="7"/><circle class="st" cx="10" cy="12" r="4"/><circle class="st" cx="32" cy="12" r="4"/><circle class="st" cx="21" cy="32" r="5"/><path class="st" d="M14 12h14M12 15.5l6.5 12.5M30 15.5L23.5 28"/>',
@@ -257,8 +258,8 @@ def platform():
             'trials\' own logic; watches for unexpected change; each figure reconciled against its source; and last, the metrics as the '
             'dashboard and Sisu read them.</p>'
             + warm("Every figure is defined <mark>once</mark>, as a metric, and read the same way by the dashboard and by Sisu.",
-                   "The designs, test plans and guides behind each step are on the Documents page.")
-            + '<a class="arrow-link" href="documents.html">See the documents</a>')
+                   "The designs, test plans and guides behind each step are in the Library.")
+            + '<a class="arrow-link" href="documents.html">See the library</a>')
 
 
 DOCS = [  # (knowledge, effort, item, kind, gist), by effort in delivery order (site design D-7)
@@ -292,7 +293,7 @@ DOCS = [  # (knowledge, effort, item, kind, gist), by effort in delivery order (
  (138, "The person and demographics", 1011, "QA certification", "The QA tests and the verdict"),
  (138, "The person and demographics", 1012, "Release Answers", "The 29 questions, each with a prompt for Sisu and its expected answer"),
  (138, "The person and demographics", 1015, "Post-implementation guide", "What was built and how it was checked live"),
- (12, "Reference architecture, with release 2026.12.2", 1014, "Reference design", "How the platform delivers real-time data within about a minute: an operational data store beside the warehouse, merged by the Lambda pattern"),
+ (12, "Real-time data (Lambda, with an operational data store)", 1014, "Reference design", "How the platform delivers real-time data within about a minute: an operational data store beside the warehouse, merged by the Lambda pattern"),
  (133, "Sisu, the research agent", 970, "Design document", "Sisu built from DataBP's agent: its persona, evidence and deployment"),
  (133, "Sisu, the research agent", 971, "Test plan", "Sisu's paths and the test that proves each"),
  (133, "Sisu, the research agent", 972, "Implementation guide", "Building and deploying Sisu, step by step"),
@@ -357,6 +358,36 @@ DOC_CSS = (".doc{max-width:1000px;margin:0 auto;line-height:1.65;font-size:17px;
            ".doc svg{max-width:100%;height:auto}.doc-note{background:var(--mint-soft);border-radius:10px;padding:12px 16px;font-size:15px;margin:0 0 24px}")
 
 
+# Diagrams in a document open full screen, to be magnified and moved around (Ray, 2026-12-10 05:09 ET): a Magnify button
+# above each diagram, or a click on it; then zoom in, zoom out, fit, and Close or Escape. The figure is a copy of the same drawing.
+DOC_ZOOM = (
+    "<style>.dz-wrap{position:relative;margin:8px 0 22px}.dz-wrap>svg{cursor:zoom-in}"
+    ".dz-open{font-family:Figtree,sans-serif;font-weight:700;font-size:14px;border:2px solid #000;background:#fff;border-radius:50px;padding:4px 14px;cursor:pointer;margin:0 0 6px}"
+    ".dz{position:fixed;inset:0;z-index:1000;background:#fff;display:flex;flex-direction:column}.dz[hidden]{display:none}"
+    ".dz-bar{display:flex;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}"
+    ".dz-bar button{font-family:Figtree,sans-serif;font-weight:700;font-size:16px;border:2px solid #000;background:#fff;border-radius:50px;padding:6px 16px;cursor:pointer}"
+    ".dz-bar .dz-close{margin-left:auto;background:#000;color:var(--mint)}.dz-pct{min-width:5ch;text-align:center;font-weight:700}"
+    ".dz-view{flex:1;overflow:auto;padding:20px}.dz-view svg{display:block;max-width:none;height:auto}</style>"
+    '<div class="dz" hidden role="dialog" aria-modal="true" aria-label="Diagram, magnified"><div class="dz-bar">'
+    '<button type="button" data-z="out" aria-label="Zoom out">−</button><span class="dz-pct">100%</span>'
+    '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="fit">Fit</button>'
+    '<button type="button" class="dz-close">Close</button></div><div class="dz-view"></div></div>'
+    "<script>(function(){var D=document.querySelector('.dz'),V=D.querySelector('.dz-view'),P=D.querySelector('.dz-pct'),s=1,w=0,svg=null;"
+    "function size(){svg.style.width=(w*s)+'px';P.textContent=Math.round(s*100)+'%'}"
+    "function fit(){s=Math.max(0.25,(V.clientWidth-40)/w);size()}"
+    "function open(src){V.innerHTML='';svg=src.cloneNode(true);svg.removeAttribute('width');svg.removeAttribute('height');"
+    "var vb=(src.getAttribute('viewBox')||'').split(/[ ,]+/);w=+vb[2]||src.getBoundingClientRect().width;V.appendChild(svg);D.hidden=false;"
+    "document.body.style.overflow='hidden';fit();D.querySelector('.dz-close').focus()}"
+    "function close(){D.hidden=true;document.body.style.overflow='';V.innerHTML=''}"
+    "document.querySelectorAll('.doc > svg, .doc > p > svg').forEach(function(g){var b=document.createElement('div');b.className='dz-wrap';"
+    "var k=document.createElement('button');k.type='button';k.className='dz-open';k.textContent='Magnify';g.parentNode.insertBefore(b,g);b.appendChild(k);b.appendChild(g);"
+    "k.addEventListener('click',function(){open(g)});g.addEventListener('click',function(){open(g)})});"
+    "D.querySelector('[data-z=in]').addEventListener('click',function(){s=Math.min(6,s*1.25);size()});"
+    "D.querySelector('[data-z=out]').addEventListener('click',function(){s=Math.max(0.25,s/1.25);size()});"
+    "D.querySelector('[data-z=fit]').addEventListener('click',fit);D.querySelector('.dz-close').addEventListener('click',close);"
+    "document.addEventListener('keydown',function(e){if(!D.hidden&&e.key==='Escape')close()})})();</script>")
+
+
 def render(k, item):
     """A Pilot item's copy as HTML, masked, its own first heading left to the page band."""
     import markdown
@@ -381,7 +412,7 @@ def doc_pages():
         note = (f"{effort}: {kind.lower()}. Built from Pilot, our knowledge base, knowledge {m.group(1)} item {m.group(2)}, as of "
                 f"{m.group(3)} UTC; private details such as addresses, identifiers and accounts are masked here.")
         pages[doc_slug(item)] = (kind + " · " + effort, gist + ".",
-                                 f'<style>{DOC_CSS}</style><div class="doc"><p class="doc-note">{html.escape(note)}</p>{content}</div>')
+                                 f'<style>{DOC_CSS}</style><div class="doc"><p class="doc-note">{html.escape(note)}</p>{content}</div>' + DOC_ZOOM)
     return pages
 
 
@@ -450,7 +481,7 @@ def build_log(env):
         "<h2>1. The build, in order</h2>",
         f'<ol class="bl-steps">{timeline}</ol>',
         "<p>Each step above is a piece of work with its own documents: a design, a test plan, an implementation guide, a code review and a QA certification. "
-        'All of them are on the Documents page.</p><a class="arrow-link" href="documents.html">See the documents</a>',
+        'All of them are in the Library.</p><a class="arrow-link" href="documents.html">See the library</a>',
         "<h2>2. The platform, layer by layer</h2>",
         table(["Layer", "What we built", "How we know it works"], [
             ["Landing", "The trials' files in Snowflake, one table per file, nothing changed", "Each table's row count equals its file's"],
@@ -602,10 +633,11 @@ def model_page():
 
 
 def next_steps():
-    """Next Steps: the person, delivered in v2026.12.2 (Ray's wording, 19:27 ET 2026-12-09), then the panels, more trials and instinct."""
+    """Next Steps: real time proven, the panels, more trials and instinct; the person, delivered in v2026.12.2, left out (Ray, 06:36 ET 2026-12-10)."""
     steps = [
-        ("1", "The person, delivered in v2026.12.2",
-         "Sex, race and ethnicity, age and generation, through every layer; every answer can be cut by them."),
+        ("1", "Real time, proven",
+         "One Kafka topic through Snowpipe Streaming into the landing layer, an ODS of dynamic tables, and the merge model under the Semantic Layer, "
+         "so a new record shows in Hex and Sisu within about a minute, then gives way to the warehouse's."),
         ("2", "More of each trial",
          "The panels planned from the start, each its own increment through the same design, test plan and certification: adverse events, medications, dosing and visits, "
          "from forms both trials already publish and we have already landed."),
@@ -616,7 +648,7 @@ def next_steps():
          "A graph added to Pilot, our knowledge base, so that Sisu and the agents that build the platform carry what the work has learned: "
          "how a trial is shaped, which questions follow which, and where the data needs care."),
     ]
-    marks = {"1": "person", "2": "chart", "3": "trials", "4": "graph"}
+    marks = {"1": "clock", "2": "chart", "3": "trials", "4": "graph"}
     cards = "".join(f'<div class="ns-card reveal"><span class="ns-n">{n}</span>{icon(marks[n])}<h2>{t}</h2><p>{d}</p></div>' for n, t, d in steps)
     css = ("<style>.ns{display:grid;gap:18px;max-width:900px}.ns-card{position:relative;background:#fff;border:1px solid var(--mint);border-radius:12px;"
            "box-shadow:var(--shadow);padding:22px 26px 22px 84px}.ns-card h2{margin:0 0 8px;font-size:24px}.ns-card p{margin:0;line-height:1.65}"
