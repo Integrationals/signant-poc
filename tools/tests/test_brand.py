@@ -54,8 +54,10 @@ class BrandTests(unittest.TestCase):
         self.assertNotIn("EvidentAI", html)
 
     def test_working_title_refused_anywhere_else(self):
-        # LA-2, path 3 (D-1, D-2, D-8): no "EvidentAI" on any built page.
-        found = {p.name: p.read_text().count("EvidentAI") for p in self.out.glob("*.html")}
+        # LA-2, path 3 (D-1, D-2, D-8): no "EvidentAI" on any built page, the Model page's ER/Studio reports included.
+        pages = list(self.out.glob("*.html")) + [p for p in (self.out / "model").rglob("*") if p.suffix in (".htm", ".html")]
+        self.assertTrue(any(p.parent.name in ("mart", "integration") for p in pages))   # the reports were built
+        found = {str(p.relative_to(self.out)): p.read_text(errors="replace").count("EvidentAI") for p in pages}
         self.assertEqual({name: count for name, count in found.items() if count}, {})
 
     def test_publish_copies_the_favicon(self):
