@@ -4,14 +4,15 @@ body{margin:0;font-family:"Source Sans 3","Source Sans Pro",system-ui,-apple-sys
 h1,h2,h3{font-family:"Figtree",system-ui,sans-serif;font-weight:700;color:var(--ink)}
 a{color:#0b7d93}
 a:focus-visible,button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
-.brand-bar{background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.08);position:sticky;top:0;z-index:10}
+.brand-bar{background:var(--ink);box-shadow:0 2px 14px rgba(0,0,0,.18);position:sticky;top:0;z-index:10}
 .brand-bar .in{max-width:1140px;margin:0 auto;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-.brand-home{font-family:"Figtree",sans-serif;font-weight:700;font-size:20px;color:var(--ink);text-decoration:none}
-.brand-home span{background:var(--mint);padding:0 6px;border-radius:4px;margin-left:4px;font-size:14px;vertical-align:middle}
+.brand-home{font-family:"Figtree",sans-serif;font-weight:700;font-size:20px;color:#fff;text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand-home b{font-weight:800}.brand-home i{font-style:normal;color:var(--mint)}
+.brand-home span{color:#BBF2EF;font-family:"Source Sans 3",sans-serif;font-weight:400;font-size:14px;margin-left:4px}
 .brand-nav{display:flex;gap:4px;flex-wrap:wrap}
-.brand-nav a{padding:6px 14px;border-radius:50px;color:#0b7d93;text-decoration:none;font-size:17px}
-.brand-nav a:hover{background:var(--mint-soft)}
-.brand-nav a[aria-current="page"]{background:var(--black);color:var(--mint);font-weight:600}
+.brand-nav a{padding:6px 14px;border-radius:50px;color:#BBF2EF;text-decoration:none;font-size:17px}
+.brand-nav a:hover{background:rgba(182,249,246,.14)}
+.brand-nav a[aria-current="page"]{background:var(--mint);color:var(--ink);font-weight:600}
 .page-band{background:var(--gray);padding:56px 24px 48px}
 .page-band .in{max-width:960px;margin:0 auto}
 .page-band h1{text-transform:uppercase;font-size:clamp(30px,4.4vw,52px);line-height:1.08;margin:0 0 14px;letter-spacing:.3px}
