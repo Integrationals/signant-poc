@@ -35,6 +35,13 @@ class BrandTests(unittest.TestCase):
             self.assertIn("Evidence<i>Core</i>", html, p.name)
             self.assertIn(NAME_LINE, html, p.name)
 
+    def test_every_framed_page_carries_the_tagline(self):
+        # WE-2387, LA-1 (D-1): the header says what the site is.
+        for p in self.framed():
+            html = p.read_text()
+            self.assertIn("<span>a proof of concept for Signant Health</span>", html, p.name)   # the header's own span
+            self.assertNotIn("a demo for Signant Health", html, p.name)
+
     def test_trial_map_carries_no_frame(self):
         # LA-1, path 2: the trial map opens inside the Business page.
         html = (self.out / "trial-map.html").read_text()
