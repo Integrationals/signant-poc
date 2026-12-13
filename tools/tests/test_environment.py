@@ -196,10 +196,25 @@ class EnvironmentTests(unittest.TestCase):
         env = {**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}", "PILOT_READER": "false",
                "PILOT_COPIES": str(stubs / "copies")}
         for args in (["--env", "qa", "x", "--dry-run"], ["--env", "qa", "--dry-run", "x"], ["--env", "qa", "--dryrun"],
-                     ["--env", "dev", "--dry-run", "--dry-run"]):
+                     ["--env", "dev", "--dry-run", "--dry-run"], ["--env", "qa", "--approve"],
+                     ["--env", "qa", "--approve", "x", "--dry-run"]):   # WE-2390: --approve takes a hash and stands alone
             result = subprocess.run(["sh", "tools/publish.sh", *args], cwd=ROOT, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 2, (args, result.stderr))
             self.assertIn("name the environment", result.stderr)
+
+    def test_publish_takes_an_approval(self):
+        # WE-2390 design D-2 (test plan k147ki1045, LA-2 paths 2 and 3): --approve HASH, or nothing, after the environment
+        # is accepted. git and the Pilot reader are stand-ins that only fail, so the run stops at the Pilot fetch and can
+        # never clone, push or read.
+        stubs = pathlib.Path(tempfile.mkdtemp())
+        (stubs / "git").write_text("#!/bin/sh\necho stand-in git refused >&2\nexit 1\n")
+        (stubs / "git").chmod(0o755)
+        env = {**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}", "PILOT_READER": "false",
+               "PILOT_COPIES": str(stubs / "copies")}
+        for args in (["--env", "qa", "--approve", "abc"], ["--env", "qa"]):
+            result = subprocess.run(["sh", "tools/publish.sh", *args], cwd=ROOT, env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 2, (args, result.stderr))
+            self.assertNotIn("name the environment", result.stderr)
 
 
 if __name__ == "__main__":
