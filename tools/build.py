@@ -22,7 +22,7 @@ FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
 # The pages, in the header's order (design D-2): file, title with its highlighted word, lead, what comes there.
 PAGES = [
     ("index.html", "The path from trial data to <mark>answers</mark>",
-     "EvidentAI, the working title of this proof of concept, turns two public clinical trials into answers: on a dashboard, and from Sisu, its research agent.",
+     "EvidenceCore, this proof of concept, turns two public clinical trials into answers: on a dashboard, and from Sisu, its research agent.",
      "The dashboard, the Hex app, is embedded here."),
     ("business.html", "The clinical trial <mark>world</mark>",
      "What a trial must prove, who takes part, and where Signant Health and the trial's data fit.",
@@ -36,7 +36,7 @@ PAGES = [
     ("ask.html", "Ask <mark>Sisu</mark>",
      "Sisu, this proof of concept's research agent, answers questions about the two trials in your own words. Every number comes from a query on the trials' defined metrics, the same ones the dashboard reads.",
      "Sisu's conversation."),
-    ("release-answers.html", "EvidentAI v2026.12.2 Release <mark>Answers</mark>",
+    ("release-answers.html", "v2026.12.2 Release <mark>Answers</mark>",
      "Twenty-nine questions this release answers, each a prompt you can put to Sisu with the answer to expect. Each expected answer gives the date it was read and the environment it was read on, QA; this site reads {DATA}.",
      "The Release Answers."),
     ("build-log.html", "How it was <mark>built</mark>",
@@ -465,7 +465,7 @@ def build_log(env):
            ".bl-when{display:block;font-family:Roboto,sans-serif;font-size:13px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}"
            ".bl-steps p{margin:4px 0 0}.bl code{font-size:14px}</style>")
     out = css + '<div class="bl">' + "".join([
-        "<p>EvidentAI (from here on, the platform) turns two public clinical trials into answers: a dashboard, and Sisu, a research agent that answers in plain words. "
+        "<p>EvidenceCore (from here on, the platform) turns two public clinical trials into answers: a dashboard, and Sisu, a research agent that answers in plain words. "
         "The trials come from ImmPort, the immunology data archive of the US National Institute of Allergy and Infectious Diseases: a trial of baminercept in Sjögren's syndrome, "
         "and CoFAR6, a trial of a skin patch for peanut allergy (from here on, the peanut patch trial). Every number on the dashboard and every number Sisu gives comes from one place, "
         "the metrics defined once in the dbt Semantic Layer, and every metric is checked against an independent count from the data.</p>",
@@ -704,7 +704,8 @@ def page(env, name, title, lead, soon):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{html.escape(text)} · EvidentAI, a Signant proof of concept</title>
+<title>{html.escape(text)} · EvidenceCore, a Signant proof of concept</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 {FONTS}
 <style>
 {(ROOT / "tools" / "brand.css").read_text().strip()}
@@ -730,6 +731,7 @@ def build(env, out):
         (out / name).write_text(page(env, name, html.escape(title), lead, "").replace(
             '<div class="soon"> Coming next.</div>', body))
     (out / "trial-map.html").write_text(trial_map())
+    shutil.copyfile(ROOT / "tools" / "favicon.svg", out / "favicon.svg")  # the EvidenceCore mark (task 2386)
     if (ROOT / "model").is_dir():
         shutil.copytree(ROOT / "model", out / "model", dirs_exist_ok=True)
     for name, title, lead, soon in PAGES:
