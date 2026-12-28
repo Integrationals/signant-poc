@@ -1,11 +1,11 @@
 """The site's settings live outside the code, in AWS Parameter Store, one path per environment (task 2363; Ray,
 2026-12-07 20:39 to 20:52 ET: an environment's change never needs a promotion)."""
-import os, pathlib, subprocess, sys, unittest
+import contextlib, html, importlib.util, io, json, os, pathlib, subprocess, sys, tempfile, unittest, unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tools" / "tests" / "settings_fixture.json"
 sys.path.insert(0, str(ROOT / "tools"))
-import site_settings  # noqa: E402
+import build, site_settings  # noqa: E402
 
 
 class SettingsTests(unittest.TestCase):
@@ -35,6 +35,75 @@ class SettingsTests(unittest.TestCase):
         result = subprocess.run([sys.executable, "tools/site_settings.py", "prod", "repo"], cwd=ROOT, env=env,
                                 capture_output=True, text=True)
         self.assertEqual((result.returncode, result.stdout.strip()), (0, "signant-poc-prod"), result.stderr)
+
+    # The page with a sign-in, or today's (WE-2460 design k173ki1198, D-9; test plan k173ki1199, logic area 5)
+
+    def ask_body(self, env):
+        settings = json.loads(FIXTURE.read_text())[env]
+        with unittest.mock.patch.dict(build.ENVIRONMENTS, {env: settings}):
+            return build.ask_body(env), settings
+
+    def test_S_01_the_new_page(self):
+        body, settings = self.ask_body("demo")
+        new = settings["signed_in"]
+        self.assertIn(f'data-url="{new["sisu"]}" data-issuer="{new["issuer"]}" data-client="{new["client"]}"', body)
+        for absent in (settings["sisu"], "access_code", "sisu_code", "{{"):
+            self.assertNotIn(absent, body)
+        for question in ("How many people took part at each site?", "Did the peanut patch work, by dose?", "Did the body respond, by dose?",
+                         "Who took part, by age and sex?", "Who is in the unreleased trial?"):
+            self.assertIn(f'<button type="button" class="s" disabled>{question}</button>', body)
+
+    def test_S_02_the_old_page(self):
+        for env in ("dev", "qa", "prod"):
+            body, settings = self.ask_body(env)
+            today = (ROOT / "tools" / "ask.html").read_text()
+            for place, value in (('data-url="" data-env=""', f'data-url="{settings["sisu"]}" data-env="{env}"'), ("{{HEAD_FACE}}", build.sisu_face(34, "sh")),
+                                 ("{{SUGGESTIONS}}", "".join(f'<button type="button" class="s">{html.escape(q)}</button>' for q in build.SUGGESTIONS))):
+                today = today.replace(place, value)
+            self.assertEqual(body, today, env)
+
+    def test_S_03_half_a_setting(self):
+        whole = json.loads(FIXTURE.read_text())["demo"]
+        self.assertEqual(site_settings.check("demo", whole), whole)
+        for missing in ("sisu", "issuer", "client"):
+            for half in ({k: v for k, v in whole["signed_in"].items() if k != missing}, {missing: "", **{k: v for k, v in whole["signed_in"].items() if k != missing}}):
+                with self.assertRaises(SystemExit) as stop:
+                    site_settings.check("demo", {**whole, "signed_in": half})
+                self.assertIn(f"missing signed_in/{missing} ", str(stop.exception))
+        with tempfile.TemporaryDirectory() as folder:
+            settings = pathlib.Path(folder) / "settings.json"
+            settings.write_text(json.dumps({"demo": {**whole, "signed_in": {"client": "demo-client"}}}))
+            result = subprocess.run([sys.executable, "tools/build.py", "--env", "demo", "--out", folder + "/out"], cwd=ROOT,
+                                    env={**os.environ, "SITE_SETTINGS_FILE": str(settings)}, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("missing signed_in/sisu, signed_in/issuer ", result.stderr)
+            self.assertFalse((pathlib.Path(folder) / "out").exists())
+
+    def admin(self, *args):
+        """setup/site_settings.py with a stand-in for Parameter Store: what it asked of it, and what it said."""
+        spec = importlib.util.spec_from_file_location("setup_site_settings", ROOT / "setup" / "site_settings.py")
+        script = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(script)
+        store = unittest.mock.MagicMock()
+        store.delete_parameters.side_effect = lambda Names: {"DeletedParameters": Names[:2], "InvalidParameters": Names[2:]}
+        with unittest.mock.patch.object(script, "client", return_value=store), contextlib.redirect_stdout(io.StringIO()) as said:
+            script.main(list(args))
+        return store, said.getvalue()
+
+    def test_the_sign_in_is_set_and_taken_away_by_name(self):
+        # The guide's step C2: the three settings, and --unset signed_in as the way back to today's page
+        store, _ = self.admin("--env", "qa", "--set", "signed_in/sisu=https://s", "--set", "signed_in/issuer=https://i", "--set", "signed_in/client=c")
+        self.assertEqual([c.kwargs["Name"] for c in store.put_parameter.call_args_list],
+                         ["/signant/site/qa/signed_in/sisu", "/signant/site/qa/signed_in/issuer", "/signant/site/qa/signed_in/client"])
+        store.delete_parameters.assert_not_called()
+        store, said = self.admin("--env", "qa", "--unset", "signed_in")
+        names = ["/signant/site/qa/signed_in/sisu", "/signant/site/qa/signed_in/issuer", "/signant/site/qa/signed_in/client"]
+        store.delete_parameters.assert_called_once_with(Names=names)
+        store.put_parameter.assert_not_called()
+        self.assertEqual(said, f"unset {names[0]}\nunset {names[1]}\n")
+        for wrong in (["--set", "signed_in/other=x"], ["--unset", "sisu"], ["--unset", "signed_in", "--set", "signed_in/client=c"]):
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                self.admin("--env", "qa", *wrong)
 
 
 if __name__ == "__main__":

@@ -72,8 +72,25 @@ def sisu_face(size, prefix):
     return svg.replace('width="84" height="84"', f'width="{size}" height="{size}"', 1)
 
 
+# The suggested questions of the Sisu that people sign in to, one for each chart (WE-2460 guide k173ki1200, B1).
+SIGNED_IN_SUGGESTIONS = ["How many people took part at each site?", "Did the peanut patch work, by dose?", "Did the body respond, by dose?",
+                         "Who took part, by age and sex?", "Who is in the unreleased trial?"]
+
+
+def ask_signed_in(signed_in):
+    """Ask Sisu with a sign-in at Okta in place of the access code (WE-2460 design k173ki1198, D-6)."""
+    body = (ROOT / "tools" / "ask_signed_in.html").read_text()
+    body = body.replace('data-url="" data-issuer="" data-client=""', f'data-url="{html.escape(signed_in["sisu"])}" '
+                        f'data-issuer="{html.escape(signed_in["issuer"])}" data-client="{html.escape(signed_in["client"])}"', 1)
+    body = body.replace("{{HEAD_FACE}}", sisu_face(34, "sh"))
+    return body.replace("{{SUGGESTIONS}}", "".join(f'<button type="button" class="s" disabled>{html.escape(q)}</button>' for q in SIGNED_IN_SUGGESTIONS))
+
+
 def ask_body(env):
     """Ask Sisu: DataBP's Ask page in form (databp-demo ask.html at 1b8c951), calling its environment's Sisu (design D-10)."""
+    signed_in = ENVIRONMENTS[env].get("signed_in")   # WE-2460 design D-9: only an environment that has them gets the new page
+    if signed_in:
+        return ask_signed_in(signed_in)
     body = (ROOT / "tools" / "ask.html").read_text()
     body = body.replace('data-url="" data-env=""', f'data-url="{html.escape(ENVIRONMENTS[env]["sisu"])}" data-env="{env}"', 1)
     body = body.replace("{{HEAD_FACE}}", sisu_face(34, "sh"))
