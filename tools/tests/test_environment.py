@@ -4,6 +4,8 @@ import os, pathlib, shutil, subprocess, sys, tempfile, unittest, unittest.mock
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 # The settings come from AWS Parameter Store; the tests read a stand-in with made-up values instead (task 2363).
 os.environ["SITE_SETTINGS_FILE"] = str(ROOT / "tools" / "tests" / "settings_fixture.json")
+sys.path.insert(0, str(ROOT / "tools" / "tests"))
+from site_builds import built  # noqa: E402
 
 
 def run(*args):
@@ -23,9 +25,7 @@ class EnvironmentTests(unittest.TestCase):
 
     def test_prod_build_calls_prod_sisu(self):
         # Task 2363: production's Ask Sisu calls production's own Sisu (task 2367), never dev's or QA's.
-        out = pathlib.Path(tempfile.mkdtemp())
-        result = run(sys.executable, "tools/build.py", "--env", "prod", "--out", str(out))
-        self.assertEqual(result.returncode, 0, result.stderr)
+        out = built("prod")
         ask = (out / "ask.html").read_text()
         self.assertIn('data-url="https://prod-sisu.example.invalid/', ask)
         self.assertIn('data-env="prod"', ask)
@@ -44,9 +44,7 @@ class EnvironmentTests(unittest.TestCase):
         self.assertNotIn("name the environment", result.stderr)
 
     def test_dev_build_has_every_page_and_dev_sisu(self):
-        out = pathlib.Path(tempfile.mkdtemp())
-        result = run(sys.executable, "tools/build.py", "--env", "dev", "--out", str(out))
-        self.assertEqual(result.returncode, 0, result.stderr)
+        out = built("dev")
         self.assertEqual(sorted(p.name for p in out.glob("*.html") if not p.name.startswith("doc-")),
                          sorted(["index.html", "business.html", "platform.html", "model.html", "ask.html",
                                  "build-log.html", "documents.html", "next-steps.html", "release-answers.html", "trial-map.html"]))
@@ -75,9 +73,7 @@ class EnvironmentTests(unittest.TestCase):
 
     def test_ask_sisu_posts_only_to_its_own_sisu(self):
         # Review finding S-1 (k131ki982): a ?chat= in the page's address must not redirect the access code elsewhere.
-        out = pathlib.Path(tempfile.mkdtemp())
-        result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))
-        self.assertEqual(result.returncode, 0, result.stderr)
+        out = built("qa")
         ask = (out / "ask.html").read_text()
         self.assertNotIn("get('chat')", ask)
         self.assertNotIn('get("chat")', ask)
@@ -85,9 +81,7 @@ class EnvironmentTests(unittest.TestCase):
 
     def test_build_log_claims_only_what_sisu_shows(self):
         # Review finding S-2 (k131ki982): the page shows Sisu's reply only; the evidence under answers was removed (D-10).
-        out = pathlib.Path(tempfile.mkdtemp())
-        result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))
-        self.assertEqual(result.returncode, 0, result.stderr)
+        out = built("qa")
         log = (out / "build-log.html").read_text()
         self.assertNotIn("lists under every answer", log)
         self.assertIn("only after a query ran for it", log)
@@ -95,9 +89,7 @@ class EnvironmentTests(unittest.TestCase):
     def test_release_answers_open_ask_sisu_with_the_whole_prompt(self):
         # Review finding S-3 (k131ki982): each prompt travels to Ask Sisu fully encoded, whatever characters it holds.
         import html as h, re, urllib.parse
-        out = pathlib.Path(tempfile.mkdtemp())
-        result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))
-        self.assertEqual(result.returncode, 0, result.stderr)
+        out = built("qa")
         page = (out / "release-answers.html").read_text()
         prompts = [h.unescape(p) for p in re.findall(r'<p class="ra-q">(.*?)</p>', page)]
         hrefs = [h.unescape(x) for x in re.findall(r'href="(ask\.html\?q=[^"]*)"', page)]
@@ -106,9 +98,7 @@ class EnvironmentTests(unittest.TestCase):
 
     def test_no_page_carries_a_private_detail(self):
         # Review finding S-4 (k131ki982): every built page and the model's report, not only the document pages.
-        out = pathlib.Path(tempfile.mkdtemp())
-        result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))
-        self.assertEqual(result.returncode, 0, result.stderr)
+        out = built("qa")
         pages = [p for p in out.rglob("*") if p.suffix in (".html", ".htm", ".js", ".css") and p.is_file()]
         self.assertGreater(len(pages), 100)
         for p in pages:
@@ -132,9 +122,7 @@ class EnvironmentTests(unittest.TestCase):
             self.assertNotIn(fixed, source)
         for env in ("dev", "qa", "prod"):
             data = settings[env]["data"]
-            out = pathlib.Path(tempfile.mkdtemp())
-            result = run(sys.executable, "tools/build.py", "--env", env, "--out", str(out))
-            self.assertEqual(result.returncode, 0, result.stderr)
+            out = built(env)
             self.assertIn(f"this site reads {data}", (out / "release-answers.html").read_text())
             self.assertIn(f"read <mark>{data}</mark>", (out / "release-answers.html").read_text())
             log = (out / "build-log.html").read_text()
@@ -149,9 +137,7 @@ class EnvironmentTests(unittest.TestCase):
         self.assertNotIn("https://app.hex.tech/", (ROOT / "tools" / "build.py").read_text())
         for env in ("dev", "qa", "prod"):
             self.assertIn("dashboard", settings[env]["hex"])
-            out = pathlib.Path(tempfile.mkdtemp())
-            result = run(sys.executable, "tools/build.py", "--env", env, "--out", str(out))
-            self.assertEqual(result.returncode, 0, result.stderr)
+            out = built(env)
             home = (out / "index.html").read_text()
             self.assertIn(f'src="{settings[env]["hex"]["dashboard"]}"', home)
             self.assertIn('data-hex="dashboard"', home)
@@ -165,9 +151,7 @@ class EnvironmentTests(unittest.TestCase):
         self.assertIn("dashboard", str(stop.exception))
 
     def test_qa_build_calls_qa_sisu(self):
-        out = pathlib.Path(tempfile.mkdtemp())
-        result = run(sys.executable, "tools/build.py", "--env", "qa", "--out", str(out))
-        self.assertEqual(result.returncode, 0, result.stderr)
+        out = built("qa")
         ask = (out / "ask.html").read_text()
         self.assertIn('data-url="https://qa-sisu.example.invalid/', ask)
         self.assertIn('data-env="qa"', ask)
@@ -175,9 +159,7 @@ class EnvironmentTests(unittest.TestCase):
     def test_ask_sends_its_environment_with_every_call(self):
         # WE-2370 design D-5 (test plan k136ki984, LA-6): one function serves every site
         # and refuses a call that names no environment, so the page sends its own, taken from data-env.
-        out = pathlib.Path(tempfile.mkdtemp())
-        result = run(sys.executable, "tools/build.py", "--env", "prod", "--out", str(out))
-        self.assertEqual(result.returncode, 0, result.stderr)
+        out = built("prod")
         ask = (out / "ask.html").read_text()
         self.assertIn("JSON.stringify({access_code:c,environment:chat.dataset.env,messages:history})", ask)
         self.assertEqual(ask.count("JSON.stringify({access_code:c"), 1)

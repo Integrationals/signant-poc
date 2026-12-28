@@ -69,7 +69,8 @@ async function open(options) {
   // Playwright sends an answer in one part, so the pieces of an answer reach the page one by one through here
   await context.exposeFunction('nextPiece', async () => {
     const piece = s.pieces.shift();
-    if (piece !== 'HOLD') return piece === undefined ? null : piece;
+    if (piece === undefined) { s.isRead = true; return null; }
+    if (piece !== 'HOLD') return piece;
     await new Promise(go => { s.go = go; });
     return '';
   });
@@ -153,6 +154,10 @@ class Page:
 
     def see(self, what):
         self.run("await page.waitForSelector(args.what)", what=what)
+
+    def until(self, state):
+        """Goes on as soon as the stand-ins are in this state, and fails when they never are."""
+        self.run(f"for (let n = 0; !({state}); n++) {{ if (n === 250) throw new Error('never: ' + args.state); await page.waitForTimeout(10); }}", state=state)
 
     def sign_in(self, who):
         self.set(who=who, n=0)
@@ -281,7 +286,7 @@ class AskSignedInTests(unittest.TestCase):
         page.click("#sign-out")
         self.assertEqual((page.messages(), page.input_value("#q"), page.is_visible("#sign-in")), ([], "", True))
         self.assertNotIn("Dana", page.body())
-        page.run("await page.waitForTimeout(50)")
+        page.until("s.calls.some(c => c.to === 'revoke')")
         self.assertEqual([c["sent"] for c in page.calls("revoke")], [{"token": "refresh-Dana-1", "token_type_hint": "refresh_token", "client_id": "demo-client"}])
 
     def test_W_08_another_person(self):
@@ -303,7 +308,8 @@ class AskSignedInTests(unittest.TestCase):
         page.see("#log .bot:not(#hello)")
         page.click("#sign-out")
         page.go_on()
-        page.run("await page.waitForTimeout(100)")
+        page.until("s.isRead")                    # the page has the rest of the answer, and has had its turn to show it
+        page.run("await page.evaluate(() => new Promise(go => setTimeout(go)))")
         self.assertEqual((page.messages(), page.made_of(), page.input_value("#q")), ([], [], ""))
         self.signed_out(page)
 
@@ -312,10 +318,10 @@ class AskSignedInTests(unittest.TestCase):
         page = self.signed_in("Dana", seconds=59)
         page.set(slow=True)
         page.send("How many took part?")
-        page.run("for (let n = 0; n < 200 && !s.go; n++) await page.waitForTimeout(10)")
+        page.until("s.go")
         page.click("#sign-out")
         page.go_on()
-        page.run("for (let n = 0; n < 100 && s.refresh; n++) await page.waitForTimeout(10)")
+        page.until("!s.refresh")
         self.assertIn("refresh-Dana-2", [c["sent"]["token"] for c in page.calls("revoke")])
         self.assertEqual((page.messages(), page.calls("sisu")), ([], []))
         self.signed_out(page)

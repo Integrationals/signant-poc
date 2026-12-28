@@ -1,25 +1,19 @@
 """The EvidenceCore brand on every page (WE-2386 design D-1, D-2, D-3, D-5 and D-8; test plan k145ki1037, LA-1 to LA-3)."""
-import os, pathlib, subprocess, sys, tempfile, unittest
+import os, pathlib, sys, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 # The settings come from AWS Parameter Store; the tests read a stand-in with made-up values instead (task 2363).
 os.environ["SITE_SETTINGS_FILE"] = str(ROOT / "tools" / "tests" / "settings_fixture.json")
+sys.path.insert(0, str(ROOT / "tools" / "tests"))
+from site_builds import built  # noqa: E402
+
 NAME_LINE = "EvidenceCore is the name of this proof of concept."
-
-
-def dev_build():
-    out = pathlib.Path(tempfile.mkdtemp())
-    result = subprocess.run([sys.executable, "tools/build.py", "--env", "dev", "--out", str(out)], cwd=ROOT,
-                            capture_output=True, text=True)
-    if result.returncode:
-        raise RuntimeError(result.stderr)
-    return out
 
 
 class BrandTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.out = dev_build()
+        cls.out = built("dev")
 
     def framed(self):
         # The trial map is shown only inside the Business page, so it carries no frame of its own.
