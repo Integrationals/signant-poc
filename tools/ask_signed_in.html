@@ -1,0 +1,221 @@
+<style>
+.chat{background:#fff;border:1px solid var(--mint);border-radius:10px;overflow:hidden;box-shadow:var(--shadow)}
+.chat-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--ink);color:#fff}
+.chat-head.off{opacity:.7}.chat-head #status{font-size:14px;color:var(--mint);margin-left:auto}
+.who{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}
+.who p{margin:0;flex:1 1 140px;overflow-wrap:anywhere}.who small{color:var(--muted)}.who [hidden]{display:none}
+.who .brand-btn{border:0;cursor:pointer;min-height:44px}.who .brand-btn:disabled{opacity:.5;cursor:default}
+.log{padding:14px;max-height:560px;overflow-y:auto}
+.msg{margin:0 0 12px;padding:10px 14px;border-radius:10px;line-height:1.55}
+.msg.user{background:var(--mint-soft);margin-left:15%}.msg.bot{background:var(--gray);margin-right:6%}
+.made-of{margin:6px 0 0;padding-left:10px;border-left:3px solid var(--cyan);color:var(--muted);font-size:14px;line-height:1.4}
+.msg.user,.msg.bot{overflow-wrap:anywhere}
+.msg.err{background:#fff4d6}.msg p{margin:0 0 8px}
+.ctable{overflow-x:auto}.ctable table{border-collapse:collapse;font-size:15px;margin:6px 0 10px}.ctable td,.ctable th{border:1px solid var(--line);padding:4px 8px;text-align:left}
+.typing{margin:0 0 12px;color:var(--muted);font-size:15px}.wait-row{display:flex;align-items:center;gap:8px}
+.sugg{padding:0 14px 10px}.sugg .sugg-label{color:var(--ink);font-weight:600;font-size:15px;margin:0 0 6px}
+.sugg button.s{position:relative;overflow:hidden;display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--cyan);border-radius:10px;background:var(--mint-soft);cursor:pointer;font:inherit;color:var(--ink)}
+.sugg button.s,.sugg .sugg-toggle{min-height:44px}
+.sugg button.s:hover{background:var(--mint)}.sugg button.s:disabled{opacity:.6;cursor:default;background:var(--mint-soft)}
+.sugg button.s::after{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.9) 50%,transparent 70%);pointer-events:none}
+.sugg.shine button.s::after{animation:sugg-shine 1.1s ease-out forwards}
+.sugg.shine button.s:nth-of-type(3)::after{animation-delay:.2s}.sugg.shine button.s:nth-of-type(4)::after{animation-delay:.4s}.sugg.shine button.s:nth-of-type(5)::after{animation-delay:.6s}.sugg.shine button.s:nth-of-type(6)::after{animation-delay:.8s}
+@keyframes sugg-shine{to{transform:translateX(120%)}}
+.sugg-toggle{display:none}.sugg.folded button.s,.sugg.folded .sugg-label{display:none}
+.sugg.folded .sugg-toggle{display:inline-block;border:1px solid var(--line);border-left:4px solid var(--cyan);background:var(--mint-soft);color:var(--ink);font-weight:600;font-size:15px;border-radius:50px;padding:6px 14px;cursor:pointer}
+.sugg.folded.open button.s{display:block}
+@media (prefers-reduced-motion:reduce){.sugg.shine button.s::after{animation:none}}
+.compose{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.compose textarea{flex:1;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.compose{align-items:flex-end}.compose .brand-btn{border:0;cursor:pointer;flex:none;width:auto;height:auto;line-height:1.2;padding:12px 26px;border-radius:50px}.compose .brand-btn:disabled{opacity:.5;cursor:default}
+.compose .brand-btn{min-height:44px}.compose textarea:read-only{background:var(--gray)}
+.compose textarea:focus-visible,.log:focus-visible{outline:3px solid var(--cyan);outline-offset:-2px}
+.band-title{display:flex;align-items:center;gap:20px;margin:0 0 14px}.band-title h1{margin:0}
+.band-face{flex:none;border-radius:50%;box-shadow:0 0 0 3px var(--black)}
+</style>
+<div class="chat" id="chat" data-url="" data-issuer="" data-client="">
+  <div class="chat-head off" id="chat-head">{{HEAD_FACE}}<b>Sisu</b><span id="status"></span></div>
+  <div class="who" id="who"><p id="who-text"></p><button type="button" class="brand-btn" id="sign-in">Sign in</button><button type="button" class="brand-btn" id="sign-out" hidden>Sign out</button></div>
+  <div class="log" id="log" aria-live="polite" aria-busy="false" tabindex="0" role="region" aria-label="The conversation"><div class="msg bot" id="hello"><p>Hi, I'm Sisu. Ask me about the trials in your own words: who took part, whether the treatments worked, and who responded. Every number I give comes from the trials' defined metrics, and only from what you may see.</p></div></div>
+  <div class="sugg" id="sugg"><p class="sugg-label">Start with one of these, or type your own below.</p><button type="button" class="sugg-toggle" id="sugg-toggle">Suggestions ›</button>{{SUGGESTIONS}}</div>
+  <div class="compose"><textarea id="q" maxlength="2000" autocomplete="off" aria-label="Your question" readonly></textarea><button type="button" class="brand-btn" id="send" disabled>Ask</button></div>
+</div>
+<script>
+(function(){
+// The Ask page with a sign-in at Okta (WE-2460 design k173ki1198, D-6). The addresses come from the build, never from the page's own address.
+const $=id=>document.getElementById(id),{url,issuer,client}=$('chat').dataset,here=location.origin+location.pathname;
+const log=$('log'),ta=$('q'),send=$('send'),sg=$('sugg'),hello=$('hello');
+// The sign-in stays in this variable and nowhere else (D-6)
+let me=null;                        // {name, access, refresh, ends}
+let messages=[],busy=false,stop=null;
+let session=0;                      // goes up when the person leaves. What still comes for an older number is dropped
+
+const CUT='cut short';              // this page's own word, beside the words of the core (agentic infra/cui/src/cui/way_in.py)
+const SAYS=new Map([['sign in first','Please sign in, then ask again.'],['sign in again','Please sign in, then ask again.'],
+ ['too long','That question is too long. Please shorten it.'],
+ ['no more questions today','Today\'s limit of questions has been reached. Please try again tomorrow.'],
+ ['the answer could not be checked','Sisu could not back that answer with the data. Please ask again, perhaps more specifically.'],
+ [CUT,'The answer was cut short. Please ask again.']]);
+const NOT_REACHED='Sisu could not reach the data just now. Please try again.',NOT_SIGNED_IN='The sign-in did not work. Please try again.';
+class Refused extends Error{}       // its message is one of the words
+
+function esc(s){return s.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+function inl(s){return s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');}
+function md(t){var lines=esc(t).split('\n'),out=[],list=null,i=0;
+ function close(){if(list){out.push('</'+list+'>');list=null;}}
+ while(i<lines.length){var l=lines[i];
+  if(/^\s*\|.*\|\s*$/.test(l)){close();var rows=[];
+   while(i<lines.length&&(/^\s*\|.*\|\s*$/.test(lines[i])||!lines[i].trim())){if(lines[i].trim())rows.push(lines[i]);i++;}
+   var cells=function(r){return r.trim().replace(/^\||\|$/g,'').split('|').map(function(c){return inl(c.trim());});};
+   var body=rows.filter(function(r){return !/^\s*\|[\s:|-]+\|\s*$/.test(r);});
+   if(!body.length)continue;
+   var h=cells(body[0]),bd=body.slice(1).map(cells);
+   out.push('<div class="ctable"><table><thead><tr>'+h.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead><tbody>'+bd.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>');
+   continue;}
+  var m=l.match(/^\s*(?:[-*]|\d+[.)])\s+(.*)/);
+  if(m){var kind=/^\s*\d/.test(l)?'ol':'ul';if(list!==kind){close();list=kind;out.push('<'+kind+'>');}out.push('<li>'+inl(m[1])+'</li>');}
+  else{close();if(l.trim())out.push('<p>'+inl(l.replace(/^#+\s*/,''))+'</p>');}
+  i++;}
+ close();return out.join('');}
+function add(cls,html){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
+function show(){
+ $('chat-head').classList.toggle('off',!me);$('status').textContent=me?'Ready':'Sign in to ask';
+ $('who-text').innerHTML=me?(me.name?'Signed in as <b>'+esc(me.name)+'</b>':'Signed in'):'<b>Sign in to ask Sisu.</b> <small>What you see depends on who you are. This page forgets your sign-in when you close or reload it.</small>';
+ $('sign-in').hidden=!!me;$('sign-out').hidden=!me;
+ send.disabled=!me||busy;ta.readOnly=!me||busy;ta.placeholder=me?'Ask about the trials':'Sign in to ask';
+ sg.querySelectorAll('button.s').forEach(b=>{b.disabled=!me||busy;});
+ log.setAttribute('aria-busy',busy);
+}
+
+// Okta. The page has no secret, so it names itself by client_id in the body (guide k173ki1200, C1)
+const base64url=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const random=()=>base64url(crypto.getRandomValues(new Uint8Array(32)));
+const sha256=async text=>base64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)));
+async function token(ask){          // a sign-in, or null when Okta refuses
+ const r=await fetch(issuer+'/v1/token',{method:'POST',body:new URLSearchParams({...ask,client_id:client})});
+ if(r.status===400||r.status===401)return null;
+ if(!r.ok)throw new Error('Okta answered '+r.status);
+ const t=await r.json();
+ return {access:t.access_token,refresh:t.refresh_token||ask.refresh_token,ends:Date.now()+t.expires_in*1000};
+}
+function takeBack(refresh){         // at Okta, which ends the access token with it
+ fetch(issuer+'/v1/revoke',{method:'POST',keepalive:true,body:new URLSearchParams({token:refresh,token_type_hint:'refresh_token',client_id:client})}).catch(()=>{});
+}
+async function signIn(){            // to Okta, and back to this page with a code
+ leave();
+ try{
+  const verifier=random(),state=random(),code_challenge=await sha256(verifier);
+  sessionStorage.setItem('asked',JSON.stringify({verifier,state}));   // of no use without Okta's answer
+  location.assign(issuer+'/v1/authorize?'+new URLSearchParams({client_id:client,response_type:'code',redirect_uri:here,scope:'openid profile offline_access',
+   state,code_challenge,code_challenge_method:'S256',prompt:'login'}));   // the next person always types their own password (G-6)
+ }catch(e){add('err',NOT_SIGNED_IN);}
+}
+async function back(){              // from Okta, or a page opened as any other
+ const got=new URLSearchParams(location.search);let asked=null;
+ try{asked=JSON.parse(sessionStorage.getItem('asked'));sessionStorage.removeItem('asked');}catch(e){}
+ if(!['code','state','error'].some(k=>got.has(k))){ta.value=got.get('q')||'';return;}   // q: a question that a link brings
+ window.history.replaceState(null,'',here);
+ if(!asked||got.get('state')!==asked.state||!got.get('code')){add('err',NOT_SIGNED_IN);return;}
+ $('sign-in').disabled=true;$('status').textContent='Signing in…';
+ try{
+  const it=await token({grant_type:'authorization_code',code:got.get('code'),redirect_uri:here,code_verifier:asked.verifier});
+  if(it){
+   const who=await fetch(issuer+'/v1/userinfo',{headers:{Authorization:'Bearer '+it.access}}).then(r=>r.ok?r.json():{}).catch(()=>({}));   // the name (G-9)
+   me={...it,name:who.name};
+  }
+ }catch(e){}
+ $('sign-in').disabled=false;show();
+ if(me)ta.focus();else add('err',NOT_SIGNED_IN);
+}
+async function renew(){             // sets me to null when Okta refuses
+ const mine=session,it=await token({grant_type:'refresh_token',refresh_token:me.refresh});
+ if(mine===session)me=it&&{...me,...it};else if(it)takeBack(it.refresh);   // the person left while Okta answered
+}
+async function fresh(){             // a sign-in with at least a minute left, or null
+ if(me&&me.ends-Date.now()<60000)await renew();
+ return me;
+}
+function leave(){                   // the conversation, the box and the sign-in are gone
+ session++;if(stop)stop.abort();
+ if(me)takeBack(me.refresh);
+ me=null;messages=[];busy=false;ta.value='';log.replaceChildren(hello);sg.classList.remove('folded','open');show();
+}
+
+function waiting(isFirst){
+ const face=document.querySelector('.chat-head svg'),t=document.createElement('div');t.className='typing';
+ t.innerHTML='<span class="wait-row">'+(face?face.outerHTML.replace('class="sisu"','class="sisu bob"'):'')+'<span class="shim"></span></span><span class="shim-sub"></span>';
+ log.appendChild(t);log.scrollTop=log.scrollHeight;
+ const steps=(isFirst?[['Waking Sisu…','The first answer takes a little longer while Sisu starts.']]:[]).concat([['Sisu is reading the trials’ metrics…',''],['Sisu is running the query…',''],['Sisu is checking the figures…',''],['Sisu is writing the answer…','']]);
+ let n=0;
+ function step(){if(!t.isConnected){clearInterval(timer);return;}t.querySelector('.shim').textContent=steps[n][0];t.lastChild.textContent=steps[n][1];n=Math.min(n+1,steps.length-1);}
+ const timer=setInterval(step,2200);step();
+ return t;
+}
+async function stream(r,onText){    // the events text, done and error of the core. Returns what done or error carries
+ const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='',end=null;
+ try{
+  for(;;){
+   const next=await reader.read();
+   buffer+=next.done?decoder.decode():decoder.decode(next.value,{stream:true});
+   const blocks=buffer.split(/\r?\n\r?\n/);buffer=blocks.pop();
+   for(const block of blocks){
+    let kind='',data='';
+    for(const line of block.split(/\r?\n/)){if(line.startsWith('event:'))kind=line.slice(6).trim();else if(line.startsWith('data:'))data+=line.slice(5);}
+    if(kind==='text')onText(JSON.parse(data).text);else if(kind==='done'||kind==='error')end=JSON.parse(data);
+   }
+   if(next.done)break;
+  }
+ }catch(e){throw new Refused(CUT);}
+ if(!end)throw new Refused(CUT);
+ return end;
+}
+function madeOf(evidence){          // one line for each question that Sisu put to the data
+ return (evidence||[]).map(e=>'<p class="made-of">'+esc(e.label+(e['split by'].length?', by '+e['split by'].join(' and '):'')+': '+e['made of'])+'</p>').join('');
+}
+async function ask(text){
+ if(!me||busy||!text.trim())return;
+ const mine=session,question={role:'user',content:text};
+ stopShine();busy=true;ta.value='';sg.classList.add('folded');sg.classList.remove('open');show();
+ const shown=[add('user',esc(text)),waiting(!messages.length)];let reply='',bot=null;
+ const put=html=>{shown[1].remove();if(!bot)shown.push(bot=add('bot',''));bot.innerHTML=html;log.scrollTop=log.scrollHeight;};
+ try{
+  const it=await fresh();
+  if(mine!==session)return;
+  if(!it)throw new Refused('sign in again');
+  stop=new AbortController();
+  const r=await fetch(url,{method:'POST',signal:stop.signal,headers:{Authorization:'Bearer '+it.access,'Content-Type':'application/json',Accept:'text/event-stream'},
+   body:JSON.stringify({messages:[...messages,question]})});
+  const end=(r.headers.get('content-type')||'').includes('text/event-stream')
+   ?await stream(r,piece=>{if(mine===session)put('<div class="said">'+md(reply+=piece)+'</div>');}):await r.json();
+  if(mine!==session)return;
+  if(typeof end.reply!=='string')throw new Refused(end.error);
+  put('<div class="said">'+md(end.reply)+'</div>'+madeOf(end.evidence));
+  messages.push(question,{role:'assistant',content:end.reply});
+ }catch(e){
+  if(mine!==session)return;
+  shown.forEach(d=>d.remove());ta.value=text;            // the question goes back to the box
+  const word=e instanceof Refused?e.message:'failed';
+  if(word.startsWith('sign in')){if(me)takeBack(me.refresh);me=null;}
+  add('err',SAYS.get(word)||NOT_REACHED);
+ }finally{
+  if(mine===session){busy=false;show();(me?ta:$('sign-in')).focus();}
+ }
+}
+
+$('sign-in').addEventListener('click',signIn);
+$('sign-out').addEventListener('click',()=>{leave();$('sign-in').focus();});
+send.addEventListener('click',()=>ask(ta.value));
+ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask(ta.value);}});
+sg.querySelectorAll('button.s').forEach(b=>b.addEventListener('click',()=>ask(b.textContent)));
+$('sugg-toggle').addEventListener('click',()=>sg.classList.toggle('open'));
+var shineTimer=null,shineDone=false;
+function sweep(){if(shineDone)return;sg.classList.remove('shine');void sg.offsetWidth;sg.classList.add('shine');}
+function stopShine(){shineDone=true;if(shineTimer)clearInterval(shineTimer);sg.classList.remove('shine');}
+if('IntersectionObserver' in window){new IntersectionObserver(function(es,ob){es.forEach(function(e){if(e.isIntersecting&&!shineTimer&&!shineDone){sweep();shineTimer=setInterval(sweep,5000);ob.disconnect();}});},{threshold:0.5}).observe(sg);}else{sweep();shineTimer=setInterval(sweep,5000);}
+/* Sisu smiles for a moment at each answer */
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.classList&&n.classList.contains('bot')){document.querySelectorAll('svg.sisu').forEach(function(f){f.classList.add('smile');setTimeout(function(){f.classList.remove('smile');},2600);});}});});}).observe(log,{childList:true});
+show();
+fetch(url).catch(()=>{});           // wake Sisu before the first question
+back();
+})();
+</script>
