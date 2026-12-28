@@ -79,6 +79,41 @@ class SettingsTests(unittest.TestCase):
             self.assertIn("missing signed_in/sisu, signed_in/issuer ", result.stderr)
             self.assertFalse((pathlib.Path(folder) / "out").exists())
 
+    def test_S_03_half_a_setting_taken_away(self):
+        # "none" is not set, so one or two of them beside a real value are half a setting
+        whole = json.loads(FIXTURE.read_text())["demo"]
+        for gone in (["sisu"], ["issuer"], ["client"], ["sisu", "issuer"], ["sisu", "client"], ["issuer", "client"]):
+            with self.assertRaises(SystemExit) as stop:
+                site_settings.check("demo", {**whole, "signed_in": {**whole["signed_in"], **dict.fromkeys(gone, "none")}})
+            self.assertIn(f"missing {', '.join('signed_in/' + name for name in gone)} under", str(stop.exception))
+
+    def test_S_04_the_way_back(self):
+        # Set, unset and set again, from the admin script through the store to the pages. Only the sign-in comes and goes
+        fixture = json.loads(FIXTURE.read_text())
+        before, new = fixture["qa"], fixture["demo"]["signed_in"]
+        held = {f"/signant/site/qa/{name}": before[name] for name in ("sisu", "repo", "data")} | {"/signant/site/qa/hex/dashboard": before["hex"]["dashboard"]}
+
+        def read():
+            with tempfile.TemporaryDirectory() as folder:
+                settings = pathlib.Path(folder) / "settings.json"
+                settings.write_text(json.dumps({"qa": site_settings.nest("qa", [{"Name": n, "Value": v} for n, v in held.items()])}))
+                with unittest.mock.patch.dict(os.environ, {"SITE_SETTINGS_FILE": str(settings)}):
+                    return site_settings.load("qa")
+
+        def pages(settings):
+            with unittest.mock.patch.dict(build.ENVIRONMENTS, {"qa": settings}):
+                return {p[0]: build.page("qa", *p) for p in build.PAGES}
+
+        today = pages(before)
+        there = [word for name, value in new.items() for word in ("--set", f"signed_in/{name}={value}")]
+        for turn in ("set", "set again"):
+            self.admin("--env", "qa", *there, held=held)
+            self.assertEqual(read(), {**before, "signed_in": new}, turn)
+            self.assertIn(f'data-client="{new["client"]}"', pages(read())["ask.html"], turn)
+            self.admin("--env", "qa", "--unset", "signed_in", held=held)
+            self.assertEqual(read(), before, turn)
+            self.assertEqual(pages(read()), today, turn)
+
     def built(self, env, name):
         with unittest.mock.patch.dict(build.ENVIRONMENTS, {env: json.loads(FIXTURE.read_text())[env]}):
             return build.page(env, *next(p for p in build.PAGES if p[0] == name))
@@ -98,28 +133,29 @@ class SettingsTests(unittest.TestCase):
             page = self.built(env, "release-answers.html")
             self.assertEqual((page.count('class="ra-card '), page.count(">Ask Sisu</a></div></div>"), page.count("ask.html?q=")), (29, buttons, buttons), env)
 
-    def admin(self, *args):
-        """setup/site_settings.py with a stand-in for Parameter Store: what it asked of it, and what it said."""
+    def admin(self, *args, held=None):
+        """setup/site_settings.py with a stand-in for Parameter Store: what it asked of it, and what it said. `held` is what the store holds.
+        As in AWS, the login may write and read a setting and never delete one."""
         spec = importlib.util.spec_from_file_location("setup_site_settings", ROOT / "setup" / "site_settings.py")
         script = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(script)
         store = unittest.mock.MagicMock()
-        store.delete_parameters.side_effect = lambda Names: {"DeletedParameters": Names[:2], "InvalidParameters": Names[2:]}
+        store.delete_parameters.side_effect = store.delete_parameter.side_effect = PermissionError("AccessDeniedException")
+        if held is not None:
+            store.put_parameter.side_effect = lambda Name, Value, **_: held.update({Name: Value})
         with unittest.mock.patch.object(script, "client", return_value=store), contextlib.redirect_stdout(io.StringIO()) as said:
             script.main(list(args))
         return store, said.getvalue()
 
     def test_the_sign_in_is_set_and_taken_away_by_name(self):
         # The guide's step C2: the three settings, and --unset signed_in as the way back to today's page
-        store, _ = self.admin("--env", "qa", "--set", "signed_in/sisu=https://s", "--set", "signed_in/issuer=https://i", "--set", "signed_in/client=c")
-        self.assertEqual([c.kwargs["Name"] for c in store.put_parameter.call_args_list],
-                         ["/signant/site/qa/signed_in/sisu", "/signant/site/qa/signed_in/issuer", "/signant/site/qa/signed_in/client"])
-        store.delete_parameters.assert_not_called()
-        store, said = self.admin("--env", "qa", "--unset", "signed_in")
         names = ["/signant/site/qa/signed_in/sisu", "/signant/site/qa/signed_in/issuer", "/signant/site/qa/signed_in/client"]
-        store.delete_parameters.assert_called_once_with(Names=names)
-        store.put_parameter.assert_not_called()
-        self.assertEqual(said, f"unset {names[0]}\nunset {names[1]}\n")
+        wrote = lambda store: [(c.kwargs["Name"], c.kwargs["Value"]) for c in store.put_parameter.call_args_list]   # noqa: E731
+        store, _ = self.admin("--env", "qa", "--set", "signed_in/sisu=https://s", "--set", "signed_in/issuer=https://i", "--set", "signed_in/client=c")
+        self.assertEqual(wrote(store), list(zip(names, ("https://s", "https://i", "c"))))
+        store, said = self.admin("--env", "qa", "--unset", "signed_in")
+        self.assertEqual(wrote(store), [(name, "none") for name in names])
+        self.assertEqual(said, "".join(f"unset {name}\n" for name in names))
         for wrong in (["--set", "signed_in/other=x"], ["--unset", "sisu"], ["--unset", "signed_in", "--set", "signed_in/client=c"]):
             with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
                 self.admin("--env", "qa", *wrong)

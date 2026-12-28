@@ -7,9 +7,11 @@ setup/site_settings.py, an admin script, never by a commit. Each environment's s
     /signant/site/<environment>/repo          the repository its pages are published to
     /signant/site/<environment>/data          the copy of the data its Sisu and dashboard read, as the pages name it
     /signant/site/<environment>/hex/<name>    the URL of each Hex app a page embeds by name
-    /signant/site/<environment>/signed_in/<name>    for an Ask page with a sign-in at Okta, all three or none (WE-2460
+    /signant/site/<environment>/signed_in/<name>    for an Ask page with a sign-in at Okta, all three or no sign-in (WE-2460
                                               design D-9): sisu, the address of the Sisu it asks; issuer, Okta's
-                                              address; client, the page's own id at Okta, which is no secret
+                                              address; client, the page's own id at Okta, which is no secret.
+                                              "none" there means not set: the login that writes the settings may not
+                                              delete one, so this is how the sign-in is taken away
 The code names no environment: whoever runs it names the environment, as dbt's --target. A cloud-agnostic store
 replaces Parameter Store later (task 2369, Cloud agnostic settings store).
 
@@ -26,6 +28,7 @@ import json, os, subprocess, sys
 PREFIX = "/signant/site"
 REQUIRED = ("sisu", "repo", "data")
 SIGNED_IN = ("sisu", "issuer", "client")
+NOT_SET = "none"   # the value of a signed_in setting that was taken away
 AWS_KEY = "op://Agentic Workstation/claude-ws AWS Key/claude-ws-aws-key.json"
 # The vault item "Hex Clinical Trial APP URLs", named by its vault id so a renamed title cannot break the build
 VAULT_VALUES = {"hex/dashboard": "op://Agentic Workstation/niz5dtwi7nucy37dqckp2seije/notesPlain"}
@@ -46,6 +49,8 @@ def nest(env, params):
 
 
 def check(env, settings):
+    signed_in = {k: v for k, v in settings.get("signed_in", {}).items() if v != NOT_SET}
+    settings = {k: v for k, v in settings.items() if k != "signed_in"} | ({"signed_in": signed_in} if signed_in else {})
     missing = [k for k in REQUIRED if not settings.get(k)]
     if settings.get("signed_in"):   # one or two of the three would make a page that fails for everybody (WE-2460 guide G-2)
         missing += [f"signed_in/{k}" for k in SIGNED_IN if not settings["signed_in"].get(k)]

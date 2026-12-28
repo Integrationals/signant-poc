@@ -8,6 +8,8 @@ free of charge. No value is held in this script: they are given on the command l
     python3 setup/site_settings.py --env NAME --set data=production [--set hex/dashboard=URL ...]
     python3 setup/site_settings.py --env NAME --set signed_in/sisu=URL --set signed_in/issuer=URL --set signed_in/client=ID
     python3 setup/site_settings.py --env NAME --unset signed_in    the way back to the Ask page with the access code (WE-2460)
+--unset writes "none" over the three settings of the sign-in, which the site reads as not set: this login may write and
+read a setting, and never delete one. --show prints what is stored, so it shows them as none.
 """
 import argparse, sys, pathlib
 
@@ -45,14 +47,12 @@ def main(argv=None):
         sys.exit("site_settings.py: set the sign-in or unset it, not both")
     ssm = client()
     if args.unset:
-        gone = ssm.delete_parameters(Names=[f"{site_settings.PREFIX}/{args.env}/{name}" for name in SIGNED_IN])
-        for path in gone["DeletedParameters"]:
-            print(f"unset {path}")
+        pairs += [(name, site_settings.NOT_SET) for name in SIGNED_IN]
     for name, value in pairs:
         path = f"{site_settings.PREFIX}/{args.env}/{name}"
         ssm.put_parameter(Name=path, Value=value, Type="String", Tier="Standard", Overwrite=True)
-        print(f"set {path}")
-    if args.show or not (pairs or args.unset):
+        print(f"{'unset' if args.unset and name in SIGNED_IN else 'set'} {path}")
+    if args.show or not pairs:
         params = []
         for page in ssm.get_paginator("get_parameters_by_path").paginate(Path=f"{site_settings.PREFIX}/{args.env}/", Recursive=True):
             params += page["Parameters"]
