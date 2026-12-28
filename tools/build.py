@@ -76,6 +76,10 @@ def sisu_face(size, prefix):
 SIGNED_IN_SUGGESTIONS = ["How many people took part at each site?", "Did the peanut patch work, by dose?", "Did the body respond, by dose?",
                          "Who took part, by age and sex?", "Who is in the unreleased trial?"]
 
+# The text above its chat: it knows more than the two trials, and shows each person what their key opens.
+SIGNED_IN_LEAD = ("Sisu, this proof of concept's research agent, answers questions about the trials in your own words. "
+                  "Every number comes from a query on the trials' defined metrics, and what you see depends on who you are.")
+
 
 def ask_signed_in(signed_in):
     """Ask Sisu with a sign-in at Okta in place of the access code (WE-2460 design k173ki1198, D-6)."""
@@ -112,7 +116,8 @@ def inline(s):
 
 
 def release_answers(env):
-    """The Release Answers page: the words record's consumer text in the site's look; each prompt opens in Ask Sisu.
+    """The Release Answers page: the words record's consumer text in the site's look; each prompt opens in Ask Sisu,
+    except where people sign in: these questions belong to today's Sisu, and the sign-in would lose them (WE-2460 guide G-5).
     The data this site reads is its environment's setting "data", never named in code (task 2363)."""
     data = html.escape(ENVIRONMENTS[env]["data"])
     text = (SOURCES / f"k{RELEASE_ANSWERS[0]}ki{RELEASE_ANSWERS[1]}.md").read_text()
@@ -125,11 +130,17 @@ def release_answers(env):
     def figures(s):
         # Each number in an expected answer stands out, so the eye finds the figures first.
         return re.sub(r"(?<![&#\w])(\d(?:[\d,]*\d)?(?:\.\d+)?%?(?: of \d(?:[\d,]*\d)?)?)", r"<b>\1</b>", html.escape(s, quote=False))
+
+    def ask(q):
+        if ENVIRONMENTS[env].get("signed_in"):
+            return ""
+        return f'<a class="arrow-link ra-ask" href="ask.html?q={html.escape(urllib.parse.quote(q, safe=""))}">Ask Sisu</a>'
+
     cards = "".join(
         f'<div class="ra-card reveal"><div class="ra-top"><span class="ra-n">{n}</span><p class="ra-q">{html.escape(q)}</p></div>'
         f'<div class="ra-body"><p class="ra-h">{html.escape(heads.get(n, ""))}</p>'
         f'<div class="ra-exp"><span class="ra-tag">{html.escape(lbl.rstrip(":"))}</span><p>{figures(a)}</p></div>'
-        f'<a class="arrow-link ra-ask" href="ask.html?q={html.escape(urllib.parse.quote(q, safe=""))}">Ask Sisu</a></div></div>' for n, q, lbl, a in prompts)
+        f'{ask(q)}</div></div>' for n, q, lbl, a in prompts)
     def bullets(block):
         out, items = [], [l[2:] for l in block.split("\n") if l.startswith("- ")]
         paras = [l for l in block.split("\n\n") if l and not l.startswith("- ")]
@@ -711,6 +722,7 @@ def page(env, name, title, lead, soon):
         body = build_log(env)
     if name == "ask.html":
         body = ask_body(env)
+        lead = SIGNED_IN_LEAD if ENVIRONMENTS[env].get("signed_in") else lead
         face = sisu_face(84, "sb").replace('class="sisu"', 'class="sisu band-face"', 1)
         heading = f'<div class="band-title">{face}<h1>{title}</h1></div>'
     band = f'<section class="page-band"><div class="in">{heading}<p class="lead">{html.escape(lead.replace("{DATA}", ENVIRONMENTS[env]["data"]))}</p></div></section>'

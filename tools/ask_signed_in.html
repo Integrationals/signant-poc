@@ -113,7 +113,7 @@ async function signIn(){            // to Okta, and back to this page with a cod
 async function back(){              // from Okta, or a page opened as any other
  const got=new URLSearchParams(location.search);let asked=null;
  try{asked=JSON.parse(sessionStorage.getItem('asked'));sessionStorage.removeItem('asked');}catch(e){}
- if(!['code','state','error'].some(k=>got.has(k))){ta.value=got.get('q')||'';return;}   // q: a prompt opened from the Release Answers
+ if(!['code','state','error'].some(k=>got.has(k))){ta.value=got.get('q')||'';return;}   // q: a question that a link brings
  window.history.replaceState(null,'',here);
  if(!asked||got.get('state')!==asked.state||!got.get('code')){add('err',NOT_SIGNED_IN);return;}
  $('sign-in').disabled=true;$('status').textContent='Signing in…';

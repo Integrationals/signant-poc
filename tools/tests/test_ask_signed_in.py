@@ -218,7 +218,7 @@ class AskSignedInTests(unittest.TestCase):
 
     def test_W_01_no_sign_in_no_question(self):
         page = self.page
-        page.open(address="?q=How%20many%3F")     # as the Release Answers open it
+        page.open(address="?q=How%20many%3F")     # a question that a link brings
         self.signed_out(page)
         self.assertEqual(page.input_value("#q"), "How many?")
         page.run("await page.focus('#q'); await page.keyboard.press('Enter')")

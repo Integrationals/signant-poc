@@ -79,6 +79,25 @@ class SettingsTests(unittest.TestCase):
             self.assertIn("missing signed_in/sisu, signed_in/issuer ", result.stderr)
             self.assertFalse((pathlib.Path(folder) / "out").exists())
 
+    def built(self, env, name):
+        with unittest.mock.patch.dict(build.ENVIRONMENTS, {env: json.loads(FIXTURE.read_text())[env]}):
+            return build.page(env, *next(p for p in build.PAGES if p[0] == name))
+
+    def test_the_text_above_the_chat_fits_its_sisu(self):
+        new = ("Sisu, this proof of concept&#x27;s research agent, answers questions about the trials in your own words. Every number comes from a "
+               "query on the trials&#x27; defined metrics, and what you see depends on who you are.")
+        today = html.escape(next(p for p in build.PAGES if p[0] == "ask.html")[2])
+        self.assertIn("about the two trials", today)
+        for env, shown, absent in (("demo", new, today), ("dev", today, new), ("qa", today, new), ("prod", today, new)):
+            page = self.built(env, "ask.html")
+            self.assertEqual((page.count(f'<p class="lead">{shown}</p>'), page.count(absent)), (1, 0), env)
+
+    def test_the_release_answers_open_only_todays_sisu(self):
+        # Their questions belong to today's Sisu, and would be lost at the sign-in (G-5)
+        for env, buttons in (("demo", 0), ("dev", 29), ("qa", 29), ("prod", 29)):
+            page = self.built(env, "release-answers.html")
+            self.assertEqual((page.count('class="ra-card '), page.count(">Ask Sisu</a></div></div>"), page.count("ask.html?q=")), (29, buttons, buttons), env)
+
     def admin(self, *args):
         """setup/site_settings.py with a stand-in for Parameter Store: what it asked of it, and what it said."""
         spec = importlib.util.spec_from_file_location("setup_site_settings", ROOT / "setup" / "site_settings.py")
