@@ -3,7 +3,7 @@
 The page runs in a real browser, through the Playwright of Node that is on the machine (guide k173ki1200, G-8). The stand-ins for Okta
 and for Sisu answer inside that browser at their made-up addresses, and every other address is refused, so nothing leaves the machine.
 All the tests share one built page and one browser, and each gets a fresh browser session. NODE_PATH names Playwright's folder."""
-import json, os, pathlib, subprocess, sys, unittest, unittest.mock
+import json, os, pathlib, re, subprocess, sys, unittest, unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 # The settings come from AWS Parameter Store; the tests read a stand-in with made-up values instead (task 2363).
@@ -28,11 +28,16 @@ let browser, page, s;
 async function okta(route, request, url) {
   const path = url.pathname.split('/v1/')[1], sent = new URLSearchParams(request.postData() || ''), heads = request.headers();
   const said = (status, body) => route.fulfill({status, headers: s.cors, contentType: 'application/json', body: JSON.stringify(body)});
-  s.calls.push({to: path, sent: Object.fromEntries(path === 'authorize' ? url.searchParams : sent), authorization: heads.authorization || null});
+  s.calls.push({to: path, sent: Object.fromEntries(['authorize', 'logout'].includes(path) ? url.searchParams : sent), authorization: heads.authorization || null});
+  if (path === 'logout') {
+    s.session = false; s.isBack = false;
+    return route.fulfill({contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(url.searchParams.get('post_logout_redirect_uri'))})</script>`});
+  }
   if (path === 'authorize') {
     const q = url.searchParams, code = 'code-' + crypto.randomUUID();
     s.codes[code] = {challenge: q.get('code_challenge'), to: q.get('redirect_uri'), client: q.get('client_id')};
-    const back = new URLSearchParams(s.denied ? {error: 'access_denied', state: q.get('state')} : {code, state: s.strange ? 'strange' : q.get('state')});
+    const back = new URLSearchParams(s.denied || q.get('prompt') === 'none' && !s.session ? {error: s.denied ? 'access_denied' : 'login_required', state: q.get('state')} : {code, state: s.strange ? 'strange' : q.get('state')});
+    s.session = !back.has('error');
     return route.fulfill({contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(q.get('redirect_uri') + '?' + back)})</script>`});
   }
   if (path === 'token') {
@@ -43,7 +48,7 @@ async function okta(route, request, url) {
     } else if (s.refuses || sent.get('refresh_token') !== s.refresh) return said(400, {error: 'invalid_grant'});
     s.n += 1; s.refresh = `refresh-${s.who}-${s.n}`; s.access = `access-${s.who}-${s.n}`;
     if (s.slow) await new Promise(go => { s.go = go; });
-    return said(200, {token_type: 'Bearer', expires_in: s.n === 1 ? s.seconds : 300, access_token: s.access, refresh_token: s.refresh, scope: 'openid profile offline_access'});
+    return said(200, {token_type: 'Bearer', expires_in: s.n === 1 ? s.seconds : 300, access_token: s.access, refresh_token: s.refresh, id_token: 'id-token-' + s.who, scope: 'openid profile offline_access'});
   }
   if (path === 'userinfo') return heads.authorization === 'Bearer ' + s.access ? said(200, {sub: 'id-' + s.who, name: s.who}) : said(401, {});
   if (path === 'revoke') { if (sent.get('token') === s.refresh) s.refresh = null; return said(200, {}); }
@@ -87,6 +92,7 @@ async function open(options) {
   });
   await context.route('**/*', (route, request) => {
     const url = new URL(request.url());
+    if (url.href.startsWith(HERE) && s.isBack === false) s.isBack = true;
     if (url.href.startsWith(HERE)) return route.fulfill({contentType: 'text/html', body: s.html});
     if (url.host === 'okta.example.invalid') return okta(route, request, url);
     if (url.host === 'demo-new-sisu.example.invalid') return sisu(route, request);
@@ -121,7 +127,7 @@ class Page:
     """The page in the browser, and the stand-ins behind it."""
     def __init__(self, html):
         env = {**os.environ, "NODE_PATH": os.environ.get("NODE_PATH", "/opt/node-tools/node_modules")}
-        self.html = html
+        self.html, self.address_of = html, re.search(r"HERE = '([^']+)'", BRIDGE)[1]
         self.node = subprocess.Popen(["node", "-e", BRIDGE], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 
     def run(self, js, **args):
@@ -148,6 +154,22 @@ class Page:
 
     def click(self, what):
         self.run("await page.click(args.what)", what=what)
+
+    def sign_out(self):
+        """By way of Okta, which ends its own session and sends the page back."""
+        self.click("#sign-out")
+        self.back_from_okta()
+
+    def back_from_okta(self):
+        self.until("s.isBack")
+        self.run("await page.waitForURL(url => url.host === 'site.example.invalid'); await page.waitForLoadState(); s.isBack = undefined")
+
+    def again(self, more=""):
+        """The page is opened once more, as a link of the site or the browser's reload does."""
+        self.run("await page.goto('about:blank'); await page.goto(args.to)", to=self.address_of + more)
+
+    def kept(self):
+        return json.loads(self.run("return page.evaluate(() => JSON.stringify([Object.entries(sessionStorage), Object.entries(localStorage)]))"))
 
     def press(self, *keys):
         self.run("for (const key of args.keys) await page.keyboard.press(key)", keys=keys)
@@ -240,7 +262,7 @@ class AskSignedInTests(unittest.TestCase):
                           "scope": "openid profile offline_access", "code_challenge_method": "S256", "prompt": "login"})
         got = page.calls("token")
         self.assertEqual((len(got), got[0]["authorization"], len(got[0]["sent"]["code_verifier"]) >= 43), (1, None, True))
-        self.assertEqual(page.run("return page.evaluate(() => sessionStorage.length + localStorage.length)"), 0)
+        self.assertEqual(page.kept(), [[], [["signed in", "yes"]]])
 
     def test_W_03_a_strange_answer_from_okta(self):
         page = self.page
@@ -283,11 +305,20 @@ class AskSignedInTests(unittest.TestCase):
         page = self.signed_in("Dana")
         page.ask("How many took part?")
         page.run("await page.fill('#q', 'And by')")
-        page.click("#sign-out")
+        page.sign_out()
         self.assertEqual((page.messages(), page.input_value("#q"), page.is_visible("#sign-in")), ([], "", True))
         self.assertNotIn("Dana", page.body())
         page.until("s.calls.some(c => c.to === 'revoke')")
         self.assertEqual([c["sent"] for c in page.calls("revoke")], [{"token": "refresh-Dana-1", "token_type_hint": "refresh_token", "client_id": "demo-client"}])
+
+    def test_W_10_opened_after_a_sign_in(self):
+        page = self.signed_in("Dana")
+        page.again("?q=How%20many%3F")
+        page.see("#sign-out")
+        self.assertIn("Dana", page.run("return page.innerText('#who')"))
+        self.assertEqual((page.input_value("#q"), page.calls("authorize")[1]["sent"]["prompt"]), ("How many?", "none"))
+        page.ask("How many?")
+        self.assertEqual(page.calls("sisu")[0]["authorization"], "Bearer access-Dana-2")
 
     def test_W_08_another_person(self):
         page = self.signed_in("Dana")
@@ -306,10 +337,9 @@ class AskSignedInTests(unittest.TestCase):
         page.set(answers=[[200, [piece("text", text="Dana sees "), "HOLD", piece("text", text="16"), piece("done", **DONE)]]])
         page.send("How many took part?")
         page.see("#log .bot:not(#hello)")
-        page.click("#sign-out")
+        page.sign_out()
         page.go_on()
-        page.until("s.isRead")                    # the page has the rest of the answer, and has had its turn to show it
-        page.run("await page.evaluate(() => new Promise(go => setTimeout(go)))")
+        page.run("await page.waitForTimeout(50)")
         self.assertEqual((page.messages(), page.made_of(), page.input_value("#q")), ([], [], ""))
         self.signed_out(page)
 
@@ -320,8 +350,9 @@ class AskSignedInTests(unittest.TestCase):
         page.send("How many took part?")
         page.until("s.go")
         page.click("#sign-out")
+        self.assertEqual(page.calls("logout"), [])                                   # the page waits for the renewal, to take it back
         page.go_on()
-        page.until("!s.refresh")
+        page.back_from_okta()
         self.assertIn("refresh-Dana-2", [c["sent"]["token"] for c in page.calls("revoke")])
         self.assertEqual((page.messages(), page.calls("sisu")), ([], []))
         self.signed_out(page)
@@ -432,6 +463,7 @@ class AskSignedInTests(unittest.TestCase):
         self.assertEqual(len(page.calls("sisu")), 2)
         self.assertIs(page.run(tab_to, what="#sign-out"), True)
         page.press("Enter")
+        page.back_from_okta()
         self.signed_out(page)
 
 

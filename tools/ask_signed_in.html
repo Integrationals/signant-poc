@@ -80,50 +80,27 @@ function md(t){var lines=esc(t).split('\n'),out=[],list=null,i=0;
 function add(cls,html){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
 function show(){
  $('chat-head').classList.toggle('off',!me);$('status').textContent=me?'Ready':'Sign in to ask';
- $('who-text').innerHTML=me?(me.name?'Signed in as <b>'+esc(me.name)+'</b>':'Signed in'):'<b>Sign in to ask Sisu.</b> <small>What you see depends on who you are. This page forgets your sign-in when you close or reload it.</small>';
+ $('who-text').innerHTML=me?(me.name?'Signed in as <b>'+esc(me.name)+'</b>':'Signed in'):'<b>Sign in to ask Sisu.</b> <small>What you see depends on who you are. One sign-in opens the whole site, until you sign out.</small>';
  $('sign-in').hidden=!!me;$('sign-out').hidden=!me;
  send.disabled=!me||busy;ta.readOnly=!me||busy;ta.placeholder=me?'Ask about the trials':'Sign in to ask';
  sg.querySelectorAll('button.s').forEach(b=>{b.disabled=!me||busy;});
  log.setAttribute('aria-busy',busy);
 }
 
-// Okta. The page has no secret, so it names itself by client_id in the body (guide k173ki1200, C1)
-const base64url=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const random=()=>base64url(crypto.getRandomValues(new Uint8Array(32)));
-const sha256=async text=>base64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)));
-async function token(ask){          // a sign-in, or null when Okta refuses
- const r=await fetch(issuer+'/v1/token',{method:'POST',body:new URLSearchParams({...ask,client_id:client})});
- if(r.status===400||r.status===401)return null;
- if(!r.ok)throw new Error('Okta answered '+r.status);
- const t=await r.json();
- return {access:t.access_token,refresh:t.refresh_token||ask.refresh_token,ends:Date.now()+t.expires_in*1000};
-}
-function takeBack(refresh){         // at Okta, which ends the access token with it
- fetch(issuer+'/v1/revoke',{method:'POST',keepalive:true,body:new URLSearchParams({token:refresh,token_type_hint:'refresh_token',client_id:client})}).catch(()=>{});
-}
-async function signIn(){            // to Okta, and back to this page with a code
- leave();
- try{
-  const verifier=random(),state=random(),code_challenge=await sha256(verifier);
-  sessionStorage.setItem('asked',JSON.stringify({verifier,state}));   // of no use without Okta's answer
-  location.assign(issuer+'/v1/authorize?'+new URLSearchParams({client_id:client,response_type:'code',redirect_uri:here,scope:'openid profile offline_access',
-   state,code_challenge,code_challenge_method:'S256',prompt:'login'}));   // the next person always types their own password (G-6)
- }catch(e){add('err',NOT_SIGNED_IN);}
-}
+{{SIGN_IN}}
+async function signIn(){leave();try{await toOkta();}catch(e){add('err',NOT_SIGNED_IN);}}
 async function back(){              // from Okta, or a page opened as any other
- const got=new URLSearchParams(location.search);let asked=null;
- try{asked=JSON.parse(sessionStorage.getItem('asked'));sessionStorage.removeItem('asked');}catch(e){}
- if(!['code','state','error'].some(k=>got.has(k))){ta.value=got.get('q')||'';return;}   // q: a question that a link brings
- window.history.replaceState(null,'',here);
- if(!asked||got.get('state')!==asked.state||!got.get('code')){add('err',NOT_SIGNED_IN);return;}
+ const got=codeFromOkta();
+ ta.value=new URLSearchParams(location.search).get('q')||'';         // a question that a link brings
+ if(got===undefined){
+  if(!isKnown())return;
+  $('sign-in').disabled=true;$('status').textContent='Signing in…';
+  try{await toOkta(true);}catch(e){$('sign-in').disabled=false;show();}
+  return;
+ }
+ if(!got){add('err',NOT_SIGNED_IN);return;}
  $('sign-in').disabled=true;$('status').textContent='Signing in…';
- try{
-  const it=await token({grant_type:'authorization_code',code:got.get('code'),redirect_uri:here,code_verifier:asked.verifier});
-  if(it){
-   const who=await fetch(issuer+'/v1/userinfo',{headers:{Authorization:'Bearer '+it.access}}).then(r=>r.ok?r.json():{}).catch(()=>({}));   // the name (G-9)
-   me={...it,name:who.name};
-  }
- }catch(e){}
+ me=await personFor(got);
  $('sign-in').disabled=false;show();
  if(me)ta.focus();else add('err',NOT_SIGNED_IN);
 }
@@ -203,7 +180,8 @@ async function ask(text){
 }
 
 $('sign-in').addEventListener('click',signIn);
-$('sign-out').addEventListener('click',()=>{leave();$('sign-in').focus();});
+$('sign-out').addEventListener('click',()=>signOut(leave));
+whenSignedOut(leave);
 send.addEventListener('click',()=>ask(ta.value));
 ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask(ta.value);}});
 sg.querySelectorAll('button.s').forEach(b=>b.addEventListener('click',()=>ask(b.textContent)));

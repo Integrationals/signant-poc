@@ -1,0 +1,99 @@
+<style>
+.app{margin:0 0 8px}
+.who{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;background:#fff;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);font-size:15px}
+.who p{margin:0;flex:1 1 200px;overflow-wrap:anywhere}.who small{color:var(--muted)}.who [hidden],.app-said[hidden]{display:none}
+.app .brand-btn{border:0;cursor:pointer;min-height:44px}.app .brand-btn:disabled{opacity:.5;cursor:default}
+.app-said{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0 0;padding:12px 14px;border-radius:10px;background:var(--gray)}.app-said p{margin:0;flex:1 1 200px}
+.app iframe{display:block;width:100%;height:1100px;margin:12px 0 0;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}
+@media(max-width:760px){.app iframe{height:1600px;width:calc(100% + 36px);margin-left:-18px}}
+</style>
+<div class="app" id="app" data-url="" data-issuer="" data-client="">
+  <div class="who" id="who"><p id="who-text"></p><button type="button" class="brand-btn" id="sign-in">Sign in</button><button type="button" class="brand-btn" id="sign-out" hidden>Sign out</button></div>
+  <div class="app-said" id="said-box" hidden><p id="said" role="status"></p><button type="button" class="brand-btn" id="again" hidden>Open it again</button></div>
+</div>
+<script>
+(function(){
+// The dashboard with a sign-in at Okta (WE-2500 design k181ki1238, D-18): a small function of ours gives the address of Cube's app for this
+// person, good for one opening (D-19). The addresses come from the build, never from the page's own address.
+const $=id=>document.getElementById(id),{url,issuer,client}=$('app').dataset,here=location.origin+location.pathname.replace(/\/$/,'/index.html');
+// The sign-in stays in this variable and nowhere else (WE-2460 D-6)
+let me=null;                        // {name, access, refresh, ends}
+let frame=null;
+let session=0;                      // goes up when the person leaves. What still comes for an older number is dropped
+
+const SAYS=new Map([['sign in first','Please sign in again.'],['sign in again','Please sign in again.'],['not for you','This dashboard is not open to you yet.'],
+ ['not the same key','Your key has changed, and the dashboard does not know it yet. Please tell Ray.']]);
+const NOT_OPENED='The dashboard could not be opened just now. Please try again.',NOT_SIGNED_IN='The sign-in did not work. Please try again.',CLOSED='The dashboard has closed.';
+
+{{SIGN_IN}}
+function say(words,isAgain){$('said').textContent=words;$('said-box').hidden=!words;$('again').hidden=!isAgain;}
+function show(){
+ const text=$('who-text');text.textContent='';
+ const bold=document.createElement('b'),small=document.createElement('small');
+ if(me){text.append(me.name?'Signed in as ':'Signed in');bold.textContent=me.name||'';}
+ else{bold.textContent='Sign in to see the dashboard.';small.textContent=' What you see depends on who you are. One sign-in opens the whole site, until you sign out.';}
+ text.append(bold,small);
+ $('sign-in').hidden=!!me;$('sign-out').hidden=!me;
+}
+function close(){if(frame){frame.remove();frame=null;}}
+function leave(){session++;close();if(me)takeBack(me.refresh);me=null;say('');show();}
+async function fresh(){             // a sign-in with at least a minute left, or null
+ if(me.ends-Date.now()<60000){
+  const mine=session,it=await token({grant_type:'refresh_token',refresh_token:me.refresh});
+  if(mine===session)me=it&&{...me,...it};else if(it)takeBack(it.refresh);
+ }
+ return me;
+}
+async function open(){
+ const mine=session;close();say('Opening the dashboard. This takes about ten seconds.');
+ let word='failed',address='';
+ try{
+  const it=await fresh();
+  if(mine!==session)return;
+  if(it){
+   const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+it.access}}),said=await r.json();
+   if(r.ok&&/^https:\/\//.test(said.address))address=said.address;else word=said.error;
+  }else word='sign in again';
+ }catch(e){}
+ if(mine!==session)return;
+ if(!address){
+  if(String(word).startsWith('sign in')){if(me)takeBack(me.refresh);me=null;show();}
+  say(SAYS.get(word)||NOT_OPENED,!SAYS.has(word));return;
+ }
+ say('');
+ frame=document.createElement('iframe');frame.title='The clinical trials dashboard';frame.src=address;$('app').append(frame);
+}
+function holds(outer,inner){        // whether a window is inside Cube's frame
+ for(let i=0;i<outer.length;i++)if(outer[i]===inner||holds(outer[i],inner))return true;
+ return false;
+}
+window.addEventListener('message',e=>{
+ if(!frame||!e.data||!e.source)return;
+ if(e.source===frame.contentWindow&&e.data.source==='cube-embed'&&e.data.type==='cube:event:error'){close();say(CLOSED,true);return;}
+ if(e.data.type!=='evidencecore-height'||!holds(frame.contentWindow,e.source))return;
+ const height=Number(e.data.height);
+ if(height>=150&&height<=12000)frame.style.height=Math.ceil(height)+'px';
+});
+async function back(){
+ const got=codeFromOkta();
+ if(got===undefined){
+  if(!isKnown())return;
+  $('sign-in').disabled=true;say('Signing in…');
+  try{await toOkta(true);}catch(e){$('sign-in').disabled=false;say('');}
+  return;
+ }
+ const place=got&&got.isQuiet?document.getElementById(location.hash.slice(1)):$('app');
+ if(place)place.scrollIntoView({block:'start'});
+ if(!got){say(NOT_SIGNED_IN);return;}
+ $('sign-in').disabled=true;say('Signing in…');
+ me=await personFor(got);
+ $('sign-in').disabled=false;show();
+ if(me)await open();else say(NOT_SIGNED_IN);
+}
+$('sign-in').addEventListener('click',async()=>{leave();try{await toOkta();}catch(e){say(NOT_SIGNED_IN);}});
+$('sign-out').addEventListener('click',()=>signOut(leave));
+whenSignedOut(leave);
+$('again').addEventListener('click',open);
+show();back();
+})();
+</script>
