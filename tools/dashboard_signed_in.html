@@ -31,7 +31,7 @@ function show(){
  const text=$('who-text');text.textContent='';
  const bold=document.createElement('b'),small=document.createElement('small');
  if(me){text.append(me.name?'Signed in as ':'Signed in');bold.textContent=me.name||'';}
- else{bold.textContent='Sign in to see the dashboard.';small.textContent=' What you see depends on who you are. This page forgets your sign-in when you close or reload it.';}
+ else{bold.textContent='Sign in to see the dashboard.';small.textContent=' What you see depends on who you are. One sign-in opens the whole site, until you sign out.';}
  text.append(bold,small);
  $('sign-in').hidden=!!me;$('sign-out').hidden=!me;
 }
@@ -76,8 +76,14 @@ window.addEventListener('message',e=>{
 });
 async function back(){
  const got=codeFromOkta();
- if(got===undefined)return;
- $('app').scrollIntoView({block:'start'});
+ if(got===undefined){
+  if(!isKnown())return;
+  $('sign-in').disabled=true;say('Signing in…');
+  try{await toOkta(true);}catch(e){$('sign-in').disabled=false;say('');}
+  return;
+ }
+ const place=got&&got.isQuiet?document.getElementById(location.hash.slice(1)):$('app');
+ if(place)place.scrollIntoView({block:'start'});
  if(!got){say(NOT_SIGNED_IN);return;}
  $('sign-in').disabled=true;say('Signing in…');
  me=await personFor(got);
@@ -85,7 +91,8 @@ async function back(){
  if(me)await open();else say(NOT_SIGNED_IN);
 }
 $('sign-in').addEventListener('click',async()=>{leave();try{await toOkta();}catch(e){say(NOT_SIGNED_IN);}});
-$('sign-out').addEventListener('click',()=>{leave();$('sign-in').focus();});
+$('sign-out').addEventListener('click',()=>signOut(leave));
+whenSignedOut(leave);
 $('again').addEventListener('click',open);
 show();back();
 })();

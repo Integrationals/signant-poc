@@ -80,7 +80,7 @@ function md(t){var lines=esc(t).split('\n'),out=[],list=null,i=0;
 function add(cls,html){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
 function show(){
  $('chat-head').classList.toggle('off',!me);$('status').textContent=me?'Ready':'Sign in to ask';
- $('who-text').innerHTML=me?(me.name?'Signed in as <b>'+esc(me.name)+'</b>':'Signed in'):'<b>Sign in to ask Sisu.</b> <small>What you see depends on who you are. This page forgets your sign-in when you close or reload it.</small>';
+ $('who-text').innerHTML=me?(me.name?'Signed in as <b>'+esc(me.name)+'</b>':'Signed in'):'<b>Sign in to ask Sisu.</b> <small>What you see depends on who you are. One sign-in opens the whole site, until you sign out.</small>';
  $('sign-in').hidden=!!me;$('sign-out').hidden=!me;
  send.disabled=!me||busy;ta.readOnly=!me||busy;ta.placeholder=me?'Ask about the trials':'Sign in to ask';
  sg.querySelectorAll('button.s').forEach(b=>{b.disabled=!me||busy;});
@@ -91,7 +91,13 @@ function show(){
 async function signIn(){leave();try{await toOkta();}catch(e){add('err',NOT_SIGNED_IN);}}
 async function back(){              // from Okta, or a page opened as any other
  const got=codeFromOkta();
- if(got===undefined){ta.value=new URLSearchParams(location.search).get('q')||'';return;}   // q: a question that a link brings
+ ta.value=new URLSearchParams(location.search).get('q')||'';         // a question that a link brings
+ if(got===undefined){
+  if(!isKnown())return;
+  $('sign-in').disabled=true;$('status').textContent='Signing in…';
+  try{await toOkta(true);}catch(e){$('sign-in').disabled=false;show();}
+  return;
+ }
  if(!got){add('err',NOT_SIGNED_IN);return;}
  $('sign-in').disabled=true;$('status').textContent='Signing in…';
  me=await personFor(got);
@@ -174,7 +180,8 @@ async function ask(text){
 }
 
 $('sign-in').addEventListener('click',signIn);
-$('sign-out').addEventListener('click',()=>{leave();$('sign-in').focus();});
+$('sign-out').addEventListener('click',()=>signOut(leave));
+whenSignedOut(leave);
 send.addEventListener('click',()=>ask(ta.value));
 ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask(ta.value);}});
 sg.querySelectorAll('button.s').forEach(b=>b.addEventListener('click',()=>ask(b.textContent)));
