@@ -4,5 +4,8 @@
  "qa":   {"sisu": "https://qa-sisu.example.invalid/",   "repo": "signant-poc-qa",   "data": "QA", "hex": {"dashboard": "https://hex.example.invalid/qa-dashboard"}},
  "prod": {"sisu": "https://prod-sisu.example.invalid/", "repo": "signant-poc-prod", "data": "production", "hex": {"dashboard": "https://hex.example.invalid/prod-dashboard"}},
  "demo": {"sisu": "https://demo-sisu.example.invalid/", "repo": "signant-poc-demo", "data": "QA", "hex": {"dashboard": "https://hex.example.invalid/demo-dashboard"},
-          "signed_in": {"sisu": "https://demo-new-sisu.example.invalid/", "issuer": "https://okta.example.invalid/oauth2/demo", "client": "demo-client"}}
+          "signed_in": {"sisu": "https://demo-new-sisu.example.invalid/", "issuer": "https://okta.example.invalid/oauth2/demo", "client": "demo-client"}},
+ "show": {"sisu": "https://show-sisu.example.invalid/", "repo": "signant-poc-show", "data": "QA", "hex": {"dashboard": "https://hex.example.invalid/show-dashboard"},
+          "signed_in": {"sisu": "https://demo-new-sisu.example.invalid/", "issuer": "https://okta.example.invalid/oauth2/demo", "client": "demo-client",
+                        "dashboard": "https://opener.example.invalid/"}}
 }

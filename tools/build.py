@@ -81,11 +81,17 @@ SIGNED_IN_LEAD = ("Sisu, this proof of concept's research agent, answers questio
                   "Every number comes from a query on the trials' defined metrics, and what you see depends on who you are.")
 
 
+def with_sign_in(name, signed_in, asks):
+    """A page with a sign-in at Okta: its file, what it does at Okta (tools/sign_in.js), and the address that it asks with the sign-in."""
+    body = (ROOT / "tools" / name).read_text()
+    body = body.replace('data-url="" data-issuer="" data-client=""', f'data-url="{html.escape(signed_in[asks])}" '
+                        f'data-issuer="{html.escape(signed_in["issuer"])}" data-client="{html.escape(signed_in["client"])}"', 1)
+    return body.replace("{{SIGN_IN}}", (ROOT / "tools" / "sign_in.js").read_text().strip(), 1)
+
+
 def ask_signed_in(signed_in):
     """Ask Sisu with a sign-in at Okta in place of the access code (WE-2460 design k173ki1198, D-6)."""
-    body = (ROOT / "tools" / "ask_signed_in.html").read_text()
-    body = body.replace('data-url="" data-issuer="" data-client=""', f'data-url="{html.escape(signed_in["sisu"])}" '
-                        f'data-issuer="{html.escape(signed_in["issuer"])}" data-client="{html.escape(signed_in["client"])}"', 1)
+    body = with_sign_in("ask_signed_in.html", signed_in, "sisu")
     body = body.replace("{{HEAD_FACE}}", sisu_face(34, "sh"))
     return body.replace("{{SUGGESTIONS}}", "".join(f'<button type="button" class="s" disabled>{html.escape(q)}</button>' for q in SIGNED_IN_SUGGESTIONS))
 
@@ -246,7 +252,23 @@ REVEAL = ('<script>(function(){var e=document.querySelectorAll(".reveal");if(!("
           'e.forEach(function(x){o.observe(x)})})();</script>')
 
 
+HEX_VIEWS = ('The dashboard has three views, Did it work?, Who responds? and Running the trials, a switch between the two trials, '
+             'and every bar opens on the people behind it.')
+CUBE_VIEWS = ('The dashboard has five views, Did it work?, Who was in it?, Who responds?, Running the trials and Explore, and a switch between the trials. '
+              'You sign in first, and every number counts only what your key opens.')
+
+
+def dashboard(env):
+    """The app in Cube, opened as the person who signs in, where the environment's settings name the function that opens it (WE-2500 design
+    k181ki1238, D-18). Every other environment has the Hex app."""
+    signed_in = ENVIRONMENTS[env].get("signed_in", {})
+    if "dashboard" in signed_in:
+        return with_sign_in("dashboard_signed_in.html", signed_in, "dashboard")
+    return hex_embed(env, "dashboard", "Signant trial dashboard, a Hex app") + HEIGHT_LISTENER
+
+
 def home(env):
+    views = CUBE_VIEWS if "dashboard" in ENVIRONMENTS[env].get("signed_in", {}) else HEX_VIEWS
     return ('<style>.home-intro{max-width:70ch;margin:0 0 20px}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:0 0 30px}.facts h3{margin:0 0 6px}.facts p{margin:0;font-size:16px;line-height:1.55}.hex-embed{width:100%}'
             '.hex-embed iframe{display:block;width:100%;max-width:960px;height:900px;border:1px solid var(--mint);border-radius:10px;box-shadow:var(--shadow);background:#fff}'
             '.next{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:28px 0 0}.next h3{margin:0 0 6px}.next p{margin:0 0 12px;font-size:16px}</style>'
@@ -254,9 +276,9 @@ def home(env):
             '<div class="brand-card reveal">' + icon("trials") + '<h3>Two public trials</h3><p>From ImmPort, the public immunology data repository: a skin patch for peanut allergy, and a drug for Sjögren\'s syndrome.</p></div>'
             '<div class="brand-card reveal">' + icon("grid") + '<h3>One universal model</h3><p>Both trials integrated once, so a subject, a visit or a test means the same thing in every trial.</p></div>'
             '<div class="brand-card reveal">' + icon("chart") + '<h3>Every figure defined once</h3><p>As a metric. The dashboard below and Sisu read only those metrics, so they always agree.</p></div></div>'
-            '<p class="home-intro">The dashboard has three views, Did it work?, Who responds? and Running the trials, a switch between the two trials, and every bar opens on the people behind it.</p>'
+            '<p class="home-intro">' + views + '</p>'
             '<h2 id="dashboard" style="margin-top:8px;scroll-margin-top:90px">The dashboard</h2>'
-            + hex_embed(env, "dashboard", "Signant trial dashboard, a Hex app") + HEIGHT_LISTENER)
+            + dashboard(env))
 
 
 def digest_diagram(views):
@@ -481,7 +503,7 @@ def build_log(env):
         ("Integration layer certified", "Trials, arms, centers, subjects and each subject's path from screening to exit, built and passed on the QA copy."),
         ("Treatment outcomes certified", "Lab tests, food challenges and their findings added to the same model: 13 more tables."),
         ("Marts and metrics certified", "Twenty tables for analysis and 57 defined metrics, starting from 24 questions a trial sponsor asks."),
-        ("Dashboard, Sisu and this site", "The Hex app and Sisu, both reading the same metrics; this site, built from the documents themselves."),
+        ("Dashboard, Sisu and this site", "The dashboard and Sisu, both reading the same metrics; this site, built from the documents themselves."),
     ]
     timeline = "".join(f'<li><b>{t}</b><p>{d}</p></li>' for t, d in steps)
     css = ("<style>.bl{max-width:1000px}.bl p,.bl li{line-height:1.65}.bl h2{margin-top:44px}"
@@ -516,7 +538,7 @@ def build_log(env):
             ["Integration", "The trials in Len Silverston's Universal Data Model, with full history", "Tests on every key, and a test for every path through the logic"],
             ["Marts", "Dimensions and metric tables, read from the integration layer and never writing to it", "Checked against the integration layer they read"],
             ["Metrics", "57 metrics and the saved queries behind the 24 questions, in the dbt Semantic Layer", "Each metric equals an independent derivation"],
-            ["Answers", "The Hex dashboard, and Sisu on AWS Lambda; both ask the Semantic Layer, never the tables", "Read live on this site"],
+            ["Answers", "The dashboard, and Sisu on AWS Lambda; both ask the Semantic Layer, never the tables", "Read live on this site"],
         ]),
         "<p><b>Landing.</b> ImmPort publishes each trial two ways: the trial's own forms, and ImmPort's standardized tables, released in numbered versions. "
         "Both were landed in one landing database, SOURCE_LAND, under one schema for the source. A script reads each file's header and writes one table per file, "
@@ -550,12 +572,14 @@ def build_log(env):
                        ".bl-part:first-child{grid-column:1/-1}.bl-part h3{margin:0 0 6px}.bl-part p{margin:0;font-size:16px;line-height:1.6}</style>", 1)
 
 
-def hero():
+def hero(env):
     """The home page's hero, in Signant's own moves (uppercase headline on a mint block, translucent cyan circles, pill buttons, the warm dark block), after DataBP's structure: the promise, one real subject's case, and the path every figure takes.
     The case is SUB204640 of the peanut patch trial, read on QA 2026-12-07 (subject_trial_metric) and in the outcomes design's instance model."""
+    in_cube = "dashboard" in ENVIRONMENTS[env].get("signed_in", {})   # WE-2500
+    metrics, app = ("24 metrics", "Dashboard and Sisu") if in_cube else ("55 metrics", "Hex and Sisu")
     flow = [("ImmPort", "Two public trials, as published"), ("Snowflake", "249 tables landed, reconciled"),
             ("Universal model", "33 tables: one meaning for a person, a visit, a test"), ("Marts", "One cube of each trial subject and 9 dimensions, from 29 questions"),
-            ("Semantic Layer", "55 metrics, defined once"), ("Hex and Sisu", "The dashboard and the research agent")]
+            ("Semantic Layer", f"{metrics}, defined once"), (app, "The dashboard and the research agent")]
     steps = "".join(f'<li style="--i:{i}"><div class="dot">{i + 1}</div><strong>{a}</strong><span>{b}</span></li>' for i, (a, b) in enumerate(flow))
     face = sisu_face(30, "hb").replace('class="sisu"', 'class="sisu hero-face"', 1)
     css = """<style>
@@ -609,7 +633,7 @@ def hero():
     return (css + '<section class="hero"><div class="circles" aria-hidden="true"><i></i><i></i><i></i></div><div class="in"><div class="hero-grid"><div>'
             '<p class="label">Clinical trial evidence · a proof of concept</p>'
             '<h1>Every trial answer, <mark>traced</mark> to its data</h1>'
-            '<p class="sub">Two public clinical trials in one universal model, and 55 metrics defined once, each cut by the person&#39;s sex, race and ethnicity, age and generation. '
+            f'<p class="sub">Two public clinical trials in one universal model, and {metrics} defined once, each cut by the person&#39;s sex, race and ethnicity, age and generation. '
             'A dashboard and a research agent that always agree, because they read the same definitions.</p>'
             f'<div class="ctas"><a class="brand-btn" href="#dashboard">See the dashboard</a><a class="brand-btn mint" href="ask.html">{face}Ask Sisu</a></div></div>'
             '<aside class="case" aria-label="One subject in the peanut patch trial">'
@@ -665,7 +689,7 @@ def next_steps():
     steps = [
         ("1", "Real time, proven",
          "One Kafka topic through Snowpipe Streaming into the landing layer, an ODS of dynamic tables, and the merge model under the Semantic Layer, "
-         "so a new record shows in Hex and Sisu within about a minute, then gives way to the warehouse's."),
+         "so a new record shows on the dashboard and in Sisu within about a minute, then gives way to the warehouse's."),
         ("2", "Population data, through the person",
          "Release 2026.12.2 put each subject's sex, race and ethnicity, age band and generation in the model. Published population figures "
          "can now join through them, never through a person: food allergy prevalence by race and Hispanic origin from the CDC's National Health "
@@ -727,7 +751,7 @@ def page(env, name, title, lead, soon):
         heading = f'<div class="band-title">{face}<h1>{title}</h1></div>'
     band = f'<section class="page-band"><div class="in">{heading}<p class="lead">{html.escape(lead.replace("{DATA}", ENVIRONMENTS[env]["data"]))}</p></div></section>'
     if name == "index.html":
-        band = hero()
+        band = hero(env)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>

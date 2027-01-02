@@ -10,6 +10,8 @@ setup/site_settings.py, an admin script, never by a commit. Each environment's s
     /signant/site/<environment>/signed_in/<name>    for an Ask page with a sign-in at Okta, all three or no sign-in (WE-2460
                                               design D-9): sisu, the address of the Sisu it asks; issuer, Okta's
                                               address; client, the page's own id at Okta, which is no secret.
+                                              A fourth, dashboard, is the address of the function that opens the app in Cube on the home
+                                              page (WE-2500); a site without it has the Hex app there.
                                               "none" there means not set: the login that writes the settings may not
                                               delete one, so this is how the sign-in is taken away
 The code names no environment: whoever runs it names the environment, as dbt's --target. A cloud-agnostic store
@@ -28,6 +30,7 @@ import json, os, subprocess, sys
 PREFIX = "/signant/site"
 REQUIRED = ("sisu", "repo", "data")
 SIGNED_IN = ("sisu", "issuer", "client")
+DASHBOARD = "signed_in/dashboard"   # needs the three, and may be missing
 NOT_SET = "none"   # the value of a signed_in setting that was taken away
 AWS_KEY = "op://Agentic Workstation/claude-ws AWS Key/claude-ws-aws-key.json"
 # The vault item "Hex Clinical Trial APP URLs", named by its vault id so a renamed title cannot break the build

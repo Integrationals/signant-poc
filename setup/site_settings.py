@@ -8,7 +8,8 @@ free of charge. No value is held in this script: they are given on the command l
     python3 setup/site_settings.py --env NAME --set data=production [--set hex/dashboard=URL ...]
     python3 setup/site_settings.py --env NAME --set signed_in/sisu=URL --set signed_in/issuer=URL --set signed_in/client=ID
     python3 setup/site_settings.py --env NAME --unset signed_in    the way back to the Ask page with the access code (WE-2460)
---unset writes "none" over the three settings of the sign-in, which the site reads as not set: this login may write and
+    python3 setup/site_settings.py --env NAME --set signed_in/dashboard=URL    the app in Cube on the home page (WE-2500); =none brings Hex back
+--unset writes "none" over the four settings of the sign-in, which the site reads as not set: this login may write and
 read a setting, and never delete one. --show prints what is stored, so it shows them as none.
 """
 import argparse, sys, pathlib
@@ -16,7 +17,7 @@ import argparse, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
 import site_settings  # noqa: E402
 
-SIGNED_IN = [f"signed_in/{name}" for name in site_settings.SIGNED_IN]
+SIGNED_IN = [f"signed_in/{name}" for name in site_settings.SIGNED_IN] + [site_settings.DASHBOARD]
 ALLOWED = {"sisu", "repo", "data", *SIGNED_IN}
 
 

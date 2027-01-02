@@ -87,6 +87,17 @@ class SettingsTests(unittest.TestCase):
                 site_settings.check("demo", {**whole, "signed_in": {**whole["signed_in"], **dict.fromkeys(gone, "none")}})
             self.assertIn(f"missing {', '.join('signed_in/' + name for name in gone)} under", str(stop.exception))
 
+    def test_the_dashboard_needs_the_sign_in(self):
+        # WE-2500: the app in Cube is a fourth setting. It may be missing or "none", and is of no use without the other three
+        show = json.loads(FIXTURE.read_text())["show"]
+        self.assertEqual(site_settings.check("show", show), show)
+        for off in ({"dashboard": "none"}, {}):
+            three = {k: v for k, v in show["signed_in"].items() if k != "dashboard"}
+            self.assertEqual(site_settings.check("show", {**show, "signed_in": {**three, **off}})["signed_in"], three)
+        with self.assertRaises(SystemExit) as stop:
+            site_settings.check("show", {**show, "signed_in": {"dashboard": "https://d"}})
+        self.assertIn("missing signed_in/sisu, signed_in/issuer, signed_in/client under", str(stop.exception))
+
     def test_S_04_the_way_back(self):
         # Set, unset and set again, from the admin script through the store to the pages. Only the sign-in comes and goes
         fixture = json.loads(FIXTURE.read_text())
@@ -149,7 +160,7 @@ class SettingsTests(unittest.TestCase):
 
     def test_the_sign_in_is_set_and_taken_away_by_name(self):
         # The guide's step C2: the three settings, and --unset signed_in as the way back to today's page
-        names = ["/signant/site/qa/signed_in/sisu", "/signant/site/qa/signed_in/issuer", "/signant/site/qa/signed_in/client"]
+        names = ["/signant/site/qa/signed_in/sisu", "/signant/site/qa/signed_in/issuer", "/signant/site/qa/signed_in/client", "/signant/site/qa/signed_in/dashboard"]
         wrote = lambda store: [(c.kwargs["Name"], c.kwargs["Value"]) for c in store.put_parameter.call_args_list]   # noqa: E731
         store, _ = self.admin("--env", "qa", "--set", "signed_in/sisu=https://s", "--set", "signed_in/issuer=https://i", "--set", "signed_in/client=c")
         self.assertEqual(wrote(store), list(zip(names, ("https://s", "https://i", "c"))))
