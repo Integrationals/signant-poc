@@ -72,7 +72,7 @@ window.addEventListener('message',e=>{
  if(e.source===frame.contentWindow&&e.data.source==='cube-embed'&&e.data.type==='cube:event:error'){close();say(CLOSED,true);return;}
  if(e.data.type!=='evidencecore-height'||!holds(frame.contentWindow,e.source))return;
  const height=Number(e.data.height);
- if(height>=300&&height<=12000)frame.style.height=Math.ceil(height)+'px';
+ if(height>=150&&height<=12000)frame.style.height=Math.ceil(height)+'px';
 });
 async function back(){
  const got=codeFromOkta();

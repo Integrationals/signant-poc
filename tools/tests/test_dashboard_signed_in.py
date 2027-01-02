@@ -147,6 +147,8 @@ class DashboardSignedInTests(unittest.TestCase):
         self.assertEqual(self.height(), before)
         self.from_frame(tell % 1500)
         self.assertGreaterEqual(self.height(), 1500)
+        self.from_frame(tell % 260)               # a person without a key sees two sentences
+        self.assertLess(self.height(), 300)
 
     def test_V_08_a_strange_answer_from_okta(self):
         page = self.page
